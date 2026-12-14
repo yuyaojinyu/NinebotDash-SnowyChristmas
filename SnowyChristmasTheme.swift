@@ -107,7 +107,7 @@ private func scDrawAurora(canvas: DashCanvas, ctx: DashThemeContext, t: Double, 
         let phase = t * (0.13 + 0.045 * toDouble(band)) + toDouble(band) * 2.1
         for lay in 0..<3 {
             let off = H * 0.028 * toDouble(lay)
-            let steps = 24
+            let steps = 16
             let p = DashPath()
             for i in 0..<steps {
                 let uu = toDouble(i) / toDouble(steps)
@@ -185,7 +185,7 @@ private func scDrawGalaxy(canvas: DashCanvas, ctx: DashThemeContext, t: Double, 
     }
 
     // 银河尘带
-    let dust = 68
+    let dust = 40
     for i in 0..<dust {
         let u = scBits(i, 205.0)
         let px = gx0 + (gx1 - gx0) * u + (scBits(i, 211.0) - 0.5) * W * 0.06
@@ -202,7 +202,7 @@ private func scDrawStarfield(canvas: DashCanvas, ctx: DashThemeContext, t: Doubl
     let m = ctx.metrics
 
     // 远层细星
-    for i in 0..<132 {
+    for i in 0..<88 {
         let px = scBits(i, 3.0) * W
         let py = scBits(i, 17.0) * H * 0.60
         let spin = 0.55 + 0.45 * dSin(t * (0.5 + scBits(i, 29.0) * 1.7) + toDouble(i))
@@ -211,7 +211,7 @@ private func scDrawStarfield(canvas: DashCanvas, ctx: DashThemeContext, t: Doubl
     }
 
     // 中层星
-    for i in 0..<46 {
+    for i in 0..<34 {
         let px = scBits(i, 53.0) * W
         let py = scBits(i, 61.0) * H * 0.50
         let spin = 0.5 + 0.5 * dSin(t * (0.8 + scBits(i, 67.0) * 2.0) + toDouble(i) * 1.7)
@@ -381,7 +381,7 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     }
 
     // 雪垄：明暗双线 + 起伏波形
-    for r in 0..<20 {
+    for r in 0..<14 {
         let u = toDouble(r) / 20.0
         let Z = 4.2 + 110.0 * u * u
         let alpha = 0.30 * (1.0 - u * 0.88)
@@ -428,7 +428,7 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     }
 
     // 雪地微光雪晶
-    let sparkle = 110
+    let sparkle = 44
     for i in 0..<sparkle {
         let hx = scBits(i, 301.0)
         let hy = scBits(i, 307.0)
@@ -649,7 +649,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 3. 螺旋粒子外层
-    let spiralN = 780
+    let spiralN = 260
     for i in 0..<spiralN {
         let uRaw = toDouble(i) / toDouble(spiralN - 1)
         // 面积加权：树体越靠底周长越大，按 r 分布投放粒子避免底部空洞
@@ -697,7 +697,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 4. 随机散点内层（密度补足）
-    let shellN = 520
+    let shellN = 180
     for i in 0..<shellN {
         let h1 = scBits(i, 41.0)
         let h2 = scBits(i, 47.0)
@@ -723,7 +723,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 4b. 金粉微粒（极小尺寸 + 强闪烁，制造密集亮片质感）
-    let dustN = 520
+    let dustN = 180
     for i in 0..<dustN {
         let h1 = scBits(i, 71.0)
         let h2 = scBits(i, 73.0)
@@ -744,7 +744,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 5. 树芯柔光
-    let coreN = 28
+    let coreN = 20
     for i in 0..<coreN {
         let u = toDouble(i) / toDouble(coreN - 1)
         let y = SC_TREE_BASE_Y + 0.6 + (SC_TREE_TOP - SC_TREE_BASE_Y - 1.1) * u
@@ -1004,9 +1004,9 @@ private func scDrawOrnaments(canvas: DashCanvas, ctx: DashThemeContext, cam: ScC
     let m = ctx.metrics
 
     // 垂挂灯串：三重螺旋
-    for strand in 0..<3 {
+    for strand in 0..<2 {
         let turns = 4.6
-        let segs = 54
+        let segs = 36
         let base = 0.30 + 0.26 * toDouble(strand)
         var prevX = 0.0
         var prevY = 0.0
@@ -1040,7 +1040,7 @@ private func scDrawOrnaments(canvas: DashCanvas, ctx: DashThemeContext, cam: ScC
     }
 
     // 釉面彩球
-    let baubleN = 26
+    let baubleN = 18
     for i in 0..<baubleN {
         let u = scBits(i, 803.0)
         let y = SC_TREE_BASE_Y + 0.75 + (SC_TREE_TOP - SC_TREE_BASE_Y - 2.0) * u
@@ -1477,7 +1477,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     let boost = 1.0 + 1.15 * nitro
 
     // 远层
-    for i in 0..<96 {
+    for i in 0..<64 {
         let seed = scBits(i, 901.0)
         let speed = mPx(m, 16.0 + 26.0 * seed) * boost
         let ySpan = H * (0.86 + 0.3 * seed)
@@ -1490,7 +1490,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 中层
-    for i in 0..<56 {
+    for i in 0..<38 {
         let seed = scBits(i, 921.0)
         let speed = mPx(m, 40.0 + 60.0 * seed) * boost
         let ySpan = H * 1.1
@@ -1503,7 +1503,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 近层（大光斑，带轻微模糊感）
-    for i in 0..<22 {
+    for i in 0..<14 {
         let seed = scBits(i, 941.0)
         let speed = mPx(m, 96.0 + 130.0 * seed) * boost
         let ySpan = H * 1.25
@@ -1931,35 +1931,38 @@ private func scTextW(_ txt: String, _ size: Double) -> Double {
 
 // 数值文本（走字符串插值，实车运行基准已确认插值可用）
 private func scNumText(_ v: Double, _ digits: Int) -> String {
+    // 0.1.6：移除运行期 while 补零循环，改为无循环整数分支，避免指令数超配额
     if digits <= 0 {
         return "\(roundInt(v))"
     }
-    var wholeDiv = 1
-    var k = 0
-    while k < digits {
-        wholeDiv = wholeDiv * 10
-        k = k + 1
+    if digits == 1 {
+        let iv1 = roundInt(v * 10.0)
+        var av1 = iv1
+        if av1 < 0 {
+            av1 = -av1
+        }
+        let h1 = av1 / 10
+        let t1 = av1 - h1 * 10
+        if iv1 < 0 {
+            return "-\(h1).\(t1)"
+        }
+        return "\(h1).\(t1)"
     }
-    let iv = roundInt(v * toDouble(wholeDiv))
-    if wholeDiv <= 1 {
-        return "\(iv)"
+    let iv2 = roundInt(v * 100.0)
+    var av2 = iv2
+    if av2 < 0 {
+        av2 = -av2
     }
-    var neg = false
-    var absV = iv
-    if absV < 0 {
-        neg = true
-        absV = -absV
+    let h2 = av2 / 100
+    let t2 = av2 - h2 * 100
+    var s2 = "\(t2)"
+    if t2 < 10 {
+        s2 = "0\(t2)"
     }
-    let head = absV / wholeDiv
-    var tail = absV - head * wholeDiv
-    var tailStr = "\(tail)"
-    while strLen(tailStr) < digits {
-        tailStr = "0" + tailStr
+    if iv2 < 0 {
+        return "-\(h2).\(s2)"
     }
-    if neg {
-        return "-\(head).\(tailStr)"
-    }
-    return "\(head).\(tailStr)"
+    return "\(h2).\(s2)"
 }
 
 // 温度文本（带摄氏度符号）
@@ -2375,7 +2378,7 @@ private func scDrawRibbon(canvas: DashCanvas, ctx: DashThemeContext, t: Double) 
     let stripeW = mPx(m, 15.0)
     let step = stripeW * 2.1
     let slant = bandH * 0.55
-    for i in 0..<40 {
+    for i in 0..<20 {
         let x0 = -bandH + toDouble(i) * step
         if x0 <= W + bandH {
             let q = DashPath()
