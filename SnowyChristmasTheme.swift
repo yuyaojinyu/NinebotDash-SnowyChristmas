@@ -859,7 +859,7 @@ public func drawSnowyChristmasNitro(
     let strength = dClamp(strobeMix * 0.6 + activeMix, 0.0, 1.0)
     for i in 0..<26 {
         let seat = hashUnit(i, 71)
-        let ang = toDouble(i) / toDouble(count) * DASH_PI * 2.0 + 0.2
+        let ang = toDouble(i) / 26.0 * DASH_PI * 2.0 + 0.2
         let p = dRem(t * (1.7 + seat * 1.4) + seat, 1.0)
         let r0 = dMax(W, H) * (0.16 + 0.62 * p)
         let r1 = r0 + dMax(W, H) * (0.10 + 0.24 * p)
