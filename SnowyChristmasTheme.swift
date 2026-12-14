@@ -1382,6 +1382,23 @@ private func scSeg(_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> Da
     return p
 }
 
+// 圆角卡片 / 胶囊底（基准写法：DashPath.addRoundedRect + fillPath + strokePath）
+private func scFillRoundedCard(
+    canvas: DashCanvas,
+    rect: DashRect,
+    radius: Double,
+    fill: DashColor,
+    stroke: DashColor? = nil,
+    lineWidth: Double = 0.0
+) {
+    let p = DashPath()
+    p.addRoundedRect(rect, radius)
+    canvas.fillPath(path: p, color: fill)
+    if let sc = stroke, lineWidth > 0.1 {
+        canvas.strokePath(path: p, color: sc, lineWidth: lineWidth, cap: .round, join: .round, dash: nil)
+    }
+}
+
 private func scBox(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> DashPath {
     let p = DashPath()
     p.moveTo(x, y)
@@ -1519,7 +1536,7 @@ private func scDrawSleigh(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     let bandH = dMax(mPx(m, 34.0), ctx.screen.topInset + mPx(m, 12.0))
     // 圣诞老人：画面上方偏左，避开顶部遮挡带，5 寸屏再避开右侧 642..844 / 44..260
     var manX = W * 0.215 + dSin(t * 0.37) * mPx(m, 6.0)
-    let isFiveInch = ctx.screen.physicalInches > 4.4 && ctx.screen.physicalInches < 5.6
+    let isFiveInch = m.isCompactScreen
     if isFiveInch {
         manX = dMin(manX, W * 0.34)
     }
@@ -1912,10 +1929,10 @@ private func scTextW(_ txt: String, _ size: Double) -> Double {
     return toDouble(strLen(txt)) * size * 0.72
 }
 
-// 数值文本（不用字符串插值）
+// 数值文本（走字符串插值，实车运行基准已确认插值可用）
 private func scNumText(_ v: Double, _ digits: Int) -> String {
     if digits <= 0 {
-        return String(roundInt(v))
+        return "\(roundInt(v))"
     }
     var wholeDiv = 1
     var k = 0
@@ -1925,7 +1942,7 @@ private func scNumText(_ v: Double, _ digits: Int) -> String {
     }
     let iv = roundInt(v * toDouble(wholeDiv))
     if wholeDiv <= 1 {
-        return String(iv)
+        return "\(iv)"
     }
     var neg = false
     var absV = iv
@@ -1935,17 +1952,17 @@ private func scNumText(_ v: Double, _ digits: Int) -> String {
     }
     let head = absV / wholeDiv
     var tail = absV - head * wholeDiv
-    var tailStr = String(tail)
+    var tailStr = "\(tail)"
     while strLen(tailStr) < digits {
         tailStr = "0" + tailStr
     }
     if neg {
-        return "-" + String(head) + "." + tailStr
+        return "-\(head).\(tailStr)"
     }
-    return String(head) + "." + tailStr
+    return "\(head).\(tailStr)"
 }
 
-// 温度文本（带摄氏度符号，避免字符串插值）
+// 温度文本（带摄氏度符号）
 private func scTempText(_ c: Double) -> String {
     return scNumText(c, 0) + "°C"
 }
@@ -2127,6 +2144,25 @@ private func scDrawPowerBar(
     )
 }
 
+// 主题调色板（供运行时标准组件使用，字段顺序与现役基准一致）
+private func scMakeThemePalette() -> DashThemePalette {
+    return DashThemePalette(
+        isDark: true,
+        bgPrimary: rgba(18.0, 30.0, 54.0),
+        surfaceFill: rgba(232.0, 244.0, 255.0, 0.88),
+        surfaceStroke: rgba(255.0, 228.0, 180.0, 0.50),
+        trackFill: rgba(28.0, 44.0, 72.0, 0.16),
+        textPrimary: rgba(240.0, 248.0, 255.0),
+        textSecondary: rgba(198.0, 222.0, 252.0),
+        textMuted: rgba(176.0, 204.0, 236.0, 0.66),
+        accentPrimary: rgba(255.0, 214.0, 148.0),
+        accentSecondary: rgba(150.0, 200.0, 255.0),
+        accentWarn: rgba(238.0, 136.0, 34.0),
+        accentDanger: rgba(232.0, 44.0, 92.0),
+        accentRegen: rgba(46.0, 188.0, 152.0)
+    )
+}
+
 // 底部状态栏：时间 / 里程 / 电量 / 温度 / 胎压（冷白雪雾底 + 金线描边）
 private func scDrawStatusBar(
     canvas: DashCanvas,
@@ -2143,20 +2179,24 @@ private func scDrawStatusBar(
     let card = DashRect(x: padX, y: dockY, width: cardW, height: dockH)
     let radius = dockH * 0.40
 
-    canvas.drawPill(
+    scFillRoundedCard(
+        canvas: canvas,
         rect: card,
+        radius: radius,
         fill: rgba(214.0, 234.0, 255.0, 0.13 * alpha),
         stroke: rgba(255.0, 228.0, 180.0, 0.36 * alpha),
-        radius: radius
+        lineWidth: mLine(m, 1.0)
     )
-    canvas.drawPill(
+    scFillRoundedCard(
+        canvas: canvas,
         rect: DashRect(
             x: padX + mPx(m, 3.0), y: dockY + mPx(m, 3.0),
             width: cardW - mPx(m, 6.0), height: dockH * 0.40
         ),
+        radius: dockH * 0.20,
         fill: rgba(240.0, 248.0, 255.0, 0.10 * alpha),
-        stroke: rgba(255.0, 255.0, 255.0, 0.0),
-        radius: dockH * 0.20
+        stroke: nil,
+        lineWidth: 0.0
     )
     canvas.strokePath(
         path: scSeg(padX + cardW * 0.06, dockY + mPx(m, 1.4), padX + cardW * 0.94, dockY + mPx(m, 1.4)),
@@ -2290,61 +2330,24 @@ private func scDrawStatusBar(
         }
     }
 
-    // 右侧：胎压 + 温度
-    var rightX = padX + cardW - mPx(m, 15.0)
-    if ctx.s.tirePressure.hasSamples {
-        var frontVal = "--"
-        if let fp = ctx.s.tirePressure.frontPressureBar {
-            frontVal = scNumText(fp, 1)
-        }
-        var rearVal = "--"
-        if let rp = ctx.s.tirePressure.rearPressureBar {
-            rearVal = scNumText(rp, 1)
-        }
-        let tireSize = mSp(m, 13.0)
-        let rearTxt = "后 " + rearVal
-        let frontTxt = "前 " + frontVal
-        canvas.drawText(
-            text: rearTxt,
-            x: rightX, y: baseY - mSp(m, 0.4),
-            size: tireSize,
-            weight: .bold,
-            color: rgba(206.0, 228.0, 255.0, 0.88 * alpha),
-            align: .right,
-            monoDigits: true,
-            glowColor: nil,
-            skew: 0.0, kern: 0.0
+    // 右侧：胎压（走运行时标准胎压组件，与现役基准同款接口）
+    if hasPriorityTirePressure(ctx) {
+        let tpSize = mSp(m, 15.0)
+        let tpW = tpSize * (m.isCompactScreen ? 13.6 : 14.5)
+        let tpH = mPx(m, 26.0)
+        let tpRect = DashRect(
+            x: padX + cardW - mPx(m, 15.0) - tpW,
+            y: dockY + dockH * 0.5 - tpH * 0.5,
+            width: tpW,
+            height: tpH
         )
-        rightX = rightX - scTextW(rearTxt, tireSize) - mPx(m, 10.0)
-        canvas.drawText(
-            text: frontTxt,
-            x: rightX, y: baseY - mSp(m, 0.4),
-            size: tireSize,
-            weight: .bold,
-            color: rgba(206.0, 228.0, 255.0, 0.88 * alpha),
-            align: .right,
-            monoDigits: true,
-            glowColor: nil,
-            skew: 0.0, kern: 0.0
+        drawTirePressureWidget(
+            canvas: canvas,
+            rect: tpRect,
+            ctx: ctx,
+            pal: scMakeThemePalette(),
+            showFrame: false
         )
-        rightX = rightX - scTextW(frontTxt, tireSize) - mPx(m, 12.0)
-    }
-    if ctx.s.weather.hasData {
-        if let tc = ctx.s.weather.temperatureC {
-            let tempTxt = scTempText(tc)
-            let tempSize = mSp(m, 15.0)
-            canvas.drawText(
-                text: tempTxt,
-                x: rightX, y: baseY - mSp(m, 0.6),
-                size: tempSize,
-                weight: .bold,
-                color: rgba(240.0, 248.0, 255.0, 0.94 * alpha),
-                align: .right,
-                monoDigits: true,
-                glowColor: rgba(150.0, 196.0, 255.0, 0.30 * alpha),
-                skew: 0.0, kern: 0.0
-            )
-        }
     }
 }
 
