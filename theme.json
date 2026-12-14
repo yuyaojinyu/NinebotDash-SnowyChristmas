@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "snowy_christmas",
+  "name": "雪夜圣诞",
+  "shortTag": "纯代码3D",
+  "subtitle": "零贴图 · 雪夜银河与圣诞树",
+  "description": "纯代码 3D 主题，不含任何贴图素材：用透视投影与分层绘制搭出雪夜户外场景，含银河星空、雪山剪影、远处木屋、雪地雪垄、三层锥台圣诞树、螺旋灯带与树顶星，并有落雪。氮气触发时相机上摇，雪橇与驼鹿升空显现。读数区自动避让系统浮窗。",
+  "author": "yuyaojinyu",
+  "authorUrl": "https://github.com/yuyaojinyu",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.8",
+  "license": "GPL-3.0-only",
+  "entryFile": "SnowyChristmasTheme.swift",
+  "entry": "drawSnowyChristmasTheme",
+  "nitroEntry": "drawSnowyChristmasNitro",
+  "assets": [],
+  "tags": [
+    "minimal",
+    "night",
+    "plain-code"
+  ],
+  "capabilities": {
+    "reactive": true,
+    "navigation": false,
+    "mapBackdrop": false,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "requiresNinebotBLE": false,
+    "usesGear": true,
+    "nitroOpaqueTakeover": false,
+    "customWallpaper": false
+  }
+}
