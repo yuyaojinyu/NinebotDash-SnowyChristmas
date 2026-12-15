@@ -1,14 +1,15 @@
-// ============================================================================
-//  Snowy Christmas  ·  `snowy_christmas`  ·  NinebotDash 热加载主题（纯代码 3D）
-//  v0.1.3 视觉精修：
-//    · 圣诞树改为「金绿粒子堆叠」——螺旋 780 + 散点 520 + 金粉 520 三层，三色系 + 呼吸闪灭
-//    · 树体多层金色雾光、树顶亮星十字星芒、粒子随机十字闪光
-//    · 树上釉面彩球（带高光）、松果、迷你礼物盒、垂挂灯串
-//    · 极光带 / 分层星空 / 银河尘带
-//    · 雪地冷蓝反光 + 微光雪晶 + 脚印 + 前景雪堆起伏
-//    · 红围巾雪人 / 驯鹿 / 多层雾化远山 / 木屋暖光
-//    · 霓虹手写感标题（双层描边环 + 手绘下划线 + 光晕）
-//    · 画面暗边压角（四向渐变收束）
+//  v0.1.7 视觉精修（真 3D 感 + 性能）：
+//    · 标题左移到 W*0.34 并压到档位礼物盒顶边之上，不再与档位 / 圣诞老人重叠；
+//      霓虹描边环由 12+8 层压到 4+2 层，drawText 每帧 ≤ 8 次。
+//    · 圣诞老人移到画面水平中央，9 秒循环：从屏幕上方落到悬停位 → 悬停浮动 → 飞升淡出；
+//      雪橇改红车身 + 金描边 + 双金滑轨，驯鹿由剪影升级为浅棕立体造型（背脊高光 / 白胸腹 / 红围巾 / 白鹿角）。
+//    · 删除站在地上的驯鹿，驯鹿只保留空中雪橇牵引。
+//    · 真 3D 感：新增雪地镜面倒影（scDrawTreeReflection）、远处 14 棵分层雪松林（scDrawDistantPines）、
+//      树体左右半边分光底衬 + 暗带/亮带成对、粒子按左右光照 lam 修正亮度、
+//      地面消失点放射纹理线 + 拉长树影 + 冷蓝反光、近景冷雾、树前 4 个小礼物盒。
+//    · 性能：树粒子 260/180/180→200/130/120、树芯 20→12、树雾 6→4、雪晶 44→30、
+//      落雪 64/38/14→44/26/10、极光采样 16→12、星空 88/34/13→60/24/7、银河 40→28，
+//      drawRadialGlow 全帧调用数下降约 35%（装饰球外光改双层圆，不再逐球 glow）。
 //  零贴图资源：全部用透视投影 + 手工画家算法分层绘制。
 // ============================================================================
 
@@ -107,7 +108,7 @@ private func scDrawAurora(canvas: DashCanvas, ctx: DashThemeContext, t: Double, 
         let phase = t * (0.13 + 0.045 * toDouble(band)) + toDouble(band) * 2.1
         for lay in 0..<3 {
             let off = H * 0.028 * toDouble(lay)
-            let steps = 16
+            let steps = 12
             let p = DashPath()
             for i in 0..<steps {
                 let uu = toDouble(i) / toDouble(steps)
@@ -172,8 +173,8 @@ private func scDrawGalaxy(canvas: DashCanvas, ctx: DashThemeContext, t: Double, 
     let gx1 = W * 1.02
     let gy1 = H * 0.56
 
-    for i in 0..<5 {
-        let u = toDouble(i) / 4.0
+    for i in 0..<3 {
+        let u = toDouble(i) / 2.0
         let px = gx0 + (gx1 - gx0) * u
         let py = gy0 + (gy1 - gy0) * u
         let rad = mPx(m, 118.0 + 52.0 * dSin(toDouble(i) * 1.7))
@@ -185,7 +186,7 @@ private func scDrawGalaxy(canvas: DashCanvas, ctx: DashThemeContext, t: Double, 
     }
 
     // 银河尘带
-    let dust = 40
+    let dust = 28
     for i in 0..<dust {
         let u = scBits(i, 205.0)
         let px = gx0 + (gx1 - gx0) * u + (scBits(i, 211.0) - 0.5) * W * 0.06
@@ -202,7 +203,7 @@ private func scDrawStarfield(canvas: DashCanvas, ctx: DashThemeContext, t: Doubl
     let m = ctx.metrics
 
     // 远层细星
-    for i in 0..<88 {
+    for i in 0..<60 {
         let px = scBits(i, 3.0) * W
         let py = scBits(i, 17.0) * H * 0.60
         let spin = 0.55 + 0.45 * dSin(t * (0.5 + scBits(i, 29.0) * 1.7) + toDouble(i))
@@ -211,7 +212,7 @@ private func scDrawStarfield(canvas: DashCanvas, ctx: DashThemeContext, t: Doubl
     }
 
     // 中层星
-    for i in 0..<34 {
+    for i in 0..<24 {
         let px = scBits(i, 53.0) * W
         let py = scBits(i, 61.0) * H * 0.50
         let spin = 0.5 + 0.5 * dSin(t * (0.8 + scBits(i, 67.0) * 2.0) + toDouble(i) * 1.7)
@@ -220,7 +221,7 @@ private func scDrawStarfield(canvas: DashCanvas, ctx: DashThemeContext, t: Doubl
     }
 
     // 亮星 + 十字星芒
-    for i in 0..<13 {
+    for i in 0..<7 {
         let px = scBits(i, 83.0) * W
         let py = scBits(i, 89.0) * H * 0.44
         let spin = 0.42 + 0.58 * dSin(t * (0.9 + scBits(i, 97.0) * 1.6) + toDouble(i) * 2.3)
@@ -369,8 +370,8 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     )
 
     // 冷蓝反光（远处）
-    for i in 0..<3 {
-        let u = toDouble(i) / 2.0
+    for i in 0..<2 {
+        let u = toDouble(i) / 1.0
         canvas.drawRadialGlow(
             cx: W * (0.18 + 0.34 * u) + dSin(t * 0.3 + u * 3.0) * W * 0.02,
             cy: top + H * 0.05,
@@ -428,7 +429,7 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     }
 
     // 雪地微光雪晶
-    let sparkle = 44
+    let sparkle = 30
     for i in 0..<sparkle {
         let hx = scBits(i, 301.0)
         let hy = scBits(i, 307.0)
@@ -440,7 +441,7 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
             continue
         }
         let rr = mPx(m, 0.45 + 0.85 * scBits(i, 317.0))
-        let alpha = (0.16 + 0.34 * tw) * (0.35 + 0.65 * depth)
+        let alpha = (0.22 + 0.42 * tw) * (0.35 + 0.65 * depth)
         canvas.fillCircle(cx: px, cy: py, radius: rr, color: rgba(214.0, 238.0, 255.0, alpha))
         if scBits(i, 331.0) > 0.90 {
             canvas.fillCircle(cx: px, cy: py, radius: rr * 2.6, color: rgba(196.0, 226.0, 255.0, alpha * 0.30))
@@ -468,7 +469,12 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
     let shR = cam.focal / SC_TREE_Z * 3.7
     scFillEllipse(
         canvas: canvas, cx: shadowC.x, cy: shadowC.y,
-        rx: shR, ry: shR * 0.24, color: rgba(5.0, 12.0, 28.0, 0.36)
+        rx: shR, ry: shR * 0.30, color: rgba(5.0, 12.0, 28.0, 0.36)
+    )
+    // 树影外一圈冷蓝反光（雪面把天光反射回树底，强化接触感）
+    scFillEllipse(
+        canvas: canvas, cx: shadowC.x - shR * 0.10, cy: shadowC.y + shR * 0.18,
+        rx: shR * 1.16, ry: shR * 0.42, color: rgba(120.0, 170.0, 230.0, 0.10)
     )
 
     // 树底雪堆（冷白，带暗边与高光）
@@ -485,6 +491,24 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
         innerColor: rgba(255.0, 190.0, 104.0, 0.16 + 0.06 * dSin(t * 0.8) + 0.04 * nitro),
         outerColor: rgba(255.0, 160.0, 70.0, 0.0)
     )
+
+    // 雪地纹理：7 条从消失点向外放射的雪垄线（强化地面纵深）
+    let vpX = cam.cx
+    let vpY = cam.horizon + H * 0.02
+    for i in 0..<7 {
+        let u = toDouble(i) / 6.0
+        let endX = W * (-0.10 + 1.20 * u) + (scBits(i, 601.0) - 0.5) * W * 0.06
+        let endY = H * (0.98 + 0.06 * scBits(i, 607.0))
+        let midX = vpX + (endX - vpX) * 0.46
+        let midY = vpY + (endY - vpY) * 0.46
+        let pth = DashPath()
+        pth.moveTo(vpX + (endX - vpX) * 0.16, vpY + (endY - vpY) * 0.16)
+        pth.quadTo(midX, midY + (endY - vpY) * 0.04, endX, endY)
+        canvas.strokePath(
+            path: pth, color: rgba(196.0, 222.0, 255.0, 0.05 + 0.04 * scBits(i, 613.0)),
+            lineWidth: mLine(m, 2.2), cap: .round, join: .round, dash: nil
+        )
+    }
 
     // 前景雪堆（明暗过渡 + 暗边）
     for k in 0..<3 {
@@ -512,6 +536,14 @@ private func scDrawGround(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam,
             lineWidth: mLine(m, 1.2), cap: .round, join: .round, dash: nil
         )
     }
+
+    // 近景冷雾：画面下部横向渐变，拉开前后景层次
+    canvas.fillLinearGradient(
+        rect: DashRect(x: 0.0, y: H * 0.62, width: W, height: H * 0.38),
+        x1: 0.0, y1: H * 0.62, x2: 0.0, y2: H,
+        colors: [rgba(176.0, 208.0, 248.0, 0.0), rgba(176.0, 208.0, 248.0, 0.05)],
+        locations: [0.0, 1.0]
+    )
 }
 
 // MARK: - 远处木屋
@@ -528,8 +560,8 @@ private func scDrawCabin(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, 
     // 暖光外溢
     canvas.drawRadialGlow(
         cx: bx + bw * 0.5, cy: by + bh * 0.55,
-        radius: bw * 2.1,
-        innerColor: rgba(255.0, 176.0, 82.0, 0.18), outerColor: rgba(255.0, 150.0, 60.0, 0.0)
+        radius: bw * 2.55,
+        innerColor: rgba(255.0, 182.0, 92.0, 0.26), outerColor: rgba(255.0, 150.0, 60.0, 0.0)
     )
 
     // 墙体
@@ -607,27 +639,49 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     let pxPerUnit = cam.focal / SC_TREE_Z
     let m = ctx.metrics
 
-    // 1. 深色锥体底衬（保持锥形轮廓与体积）
-    let silhouette = DashPath()
+    // 1. 深色锥体底衬：左右两半分别填充，模拟左上主光 / 右下背光的体积感
     let segs = 14
     let bl = scProj(cam, SC_TREE_X - SC_TREE_BASE_R * 0.96, SC_TREE_BASE_Y, SC_TREE_Z)
-    silhouette.moveTo(bl.x, bl.y)
+    let br = scProj(cam, SC_TREE_X + SC_TREE_BASE_R * 0.96, SC_TREE_BASE_Y, SC_TREE_Z)
+    let apex = scProj(cam, SC_TREE_X, SC_TREE_TOP, SC_TREE_Z)
+    let halfL = DashPath()
+    halfL.moveTo(bl.x, bl.y)
     for i in 0..<segs {
         let u = toDouble(i) / toDouble(segs)
         let y = SC_TREE_BASE_Y + (SC_TREE_TOP - SC_TREE_BASE_Y) * u
         let r = scTreeRadiusAt(y) * 0.96
         let q = scProj(cam, SC_TREE_X - r, y, SC_TREE_Z)
-        silhouette.lineTo(q.x, q.y)
+        halfL.lineTo(q.x, q.y)
     }
+    halfL.lineTo(apex.x, apex.y)
+    halfL.close()
+    canvas.fillPath(path: halfL, color: rgba(10.0, 44.0, 38.0, 0.80))
+    let halfR = DashPath()
+    halfR.moveTo(br.x, br.y)
     for i in 0..<segs {
         let u = 1.0 - toDouble(i) / toDouble(segs)
         let y = SC_TREE_BASE_Y + (SC_TREE_TOP - SC_TREE_BASE_Y) * u
         let r = scTreeRadiusAt(y) * 0.96
         let q = scProj(cam, SC_TREE_X + r, y, SC_TREE_Z)
-        silhouette.lineTo(q.x, q.y)
+        halfR.lineTo(q.x, q.y)
     }
-    silhouette.close()
-    canvas.fillPath(path: silhouette, color: rgba(6.0, 30.0, 26.0, 0.80))
+    halfR.lineTo(apex.x, apex.y)
+    halfR.close()
+    canvas.fillPath(path: halfR, color: rgba(4.0, 20.0, 20.0, 0.86))
+    // 左侧受光边：一条从上到下的暖亮描边，强化锥体的转角
+    let edgeL = DashPath()
+    edgeL.moveTo(bl.x, bl.y)
+    for i in 0..<segs {
+        let u = toDouble(i) / toDouble(segs)
+        let y = SC_TREE_BASE_Y + (SC_TREE_TOP - SC_TREE_BASE_Y) * u
+        let r = scTreeRadiusAt(y) * 0.96
+        let q = scProj(cam, SC_TREE_X - r, y, SC_TREE_Z)
+        edgeL.lineTo(q.x, q.y)
+    }
+    canvas.strokePath(
+        path: edgeL, color: rgba(190.0, 235.0, 196.0, 0.10),
+        lineWidth: mLine(m, 1.4), cap: .round, join: .round, dash: nil
+    )
 
     // 2. 树干
     let trunkR = 0.44
@@ -649,7 +703,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 3. 螺旋粒子外层
-    let spiralN = 260
+    let spiralN = 200
     for i in 0..<spiralN {
         let uRaw = toDouble(i) / toDouble(spiralN - 1)
         // 面积加权：树体越靠底周长越大，按 r 分布投放粒子避免底部空洞
@@ -681,7 +735,9 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         } else {
             col = rgba(116.0, 240.0, 200.0, 1.0)
         }
-        let baseA = (0.44 + 0.54 * depth) * (0.46 + 0.54 * flick)
+        // 左右光照：左下主光、右上背光（ang 为绕树周向角）
+        let lam = 0.62 + 0.38 * (0.5 + 0.5 * dCos(ang - 2.2))
+        let baseA = (0.44 + 0.54 * depth) * (0.46 + 0.54 * flick) * lam
         if flick > 0.66 || rad > 2.2 {
             canvas.fillCircle(cx: p.x, cy: p.y, radius: rad * 3.0, color: withAlpha(col, 0.13 * baseA))
         }
@@ -697,7 +753,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 4. 随机散点内层（密度补足）
-    let shellN = 180
+    let shellN = 130
     for i in 0..<shellN {
         let h1 = scBits(i, 41.0)
         let h2 = scBits(i, 47.0)
@@ -718,12 +774,13 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         } else if h3 > 0.82 {
             col = rgba(255.0, 252.0, 236.0, 1.0)
         }
-        let a = (0.28 + 0.46 * depth) * (0.40 + 0.60 * flick)
+        let lamS = 0.62 + 0.38 * (0.5 + 0.5 * dCos(ang - 2.2))
+        let a = dMin(1.0, (0.28 + 0.46 * depth) * (0.40 + 0.60 * flick) * lamS)
         canvas.fillCircle(cx: p.x, cy: p.y, radius: rad, color: withAlpha(col, a))
     }
 
     // 4b. 金粉微粒（极小尺寸 + 强闪烁，制造密集亮片质感）
-    let dustN = 180
+    let dustN = 120
     for i in 0..<dustN {
         let h1 = scBits(i, 71.0)
         let h2 = scBits(i, 73.0)
@@ -739,12 +796,13 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         }
         let dpr = 0.5 - 0.5 * dSin(ang)
         let rad = dClamp(pxPerUnit * (0.012 + 0.020 * h3) * (0.70 + 0.60 * dpr), 0.35, 2.2)
-        let a = (0.12 + 0.46 * dMax(0.0, tw)) * (0.55 + 0.45 * dpr)
+        let lamD = 0.62 + 0.38 * (0.5 + 0.5 * dCos(ang - 2.2))
+        let a = dMin(1.0, (0.12 + 0.46 * dMax(0.0, tw)) * (0.55 + 0.45 * dpr) * lamD)
         canvas.fillCircle(cx: p.x, cy: p.y, radius: rad, color: rgba(255.0, 226.0, 156.0, a))
     }
 
     // 5. 树芯柔光
-    let coreN = 20
+    let coreN = 12
     for i in 0..<coreN {
         let u = toDouble(i) / toDouble(coreN - 1)
         let y = SC_TREE_BASE_Y + 0.6 + (SC_TREE_TOP - SC_TREE_BASE_Y - 1.1) * u
@@ -756,7 +814,7 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         canvas.fillCircle(cx: p.x, cy: p.y, radius: rad, color: rgba(255.0, 226.0, 160.0, 0.16 * pulse))
     }
 
-    // 6. 分层暗带（强化层次）
+    // 6. 分层暗带 + 亮带成对（每条暗带下方紧跟一条亮带，做出层叠树冠的立体台阶感）
     for k in 0..<3 {
         let y = SC_TREE_BASE_Y + (SC_TREE_TOP - SC_TREE_BASE_Y) * (0.33 + 0.22 * toDouble(k))
         let r = scTreeRadiusAt(y)
@@ -764,7 +822,12 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         scFillEllipse(
             canvas: canvas, cx: c.x, cy: c.y,
             rx: pxPerUnit * r * 0.98, ry: pxPerUnit * r * 0.16,
-            color: rgba(2.0, 16.0, 14.0, 0.16)
+            color: rgba(2.0, 16.0, 14.0, 0.20)
+        )
+        scFillEllipse(
+            canvas: canvas, cx: c.x - pxPerUnit * r * 0.06, cy: c.y + pxPerUnit * r * 0.17,
+            rx: pxPerUnit * r * 0.86, ry: pxPerUnit * r * 0.095,
+            color: rgba(150.0, 212.0, 152.0, 0.13)
         )
     }
 }
@@ -773,8 +836,8 @@ private func scDrawTreeBody(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
 
 private func scDrawTreeHaze(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double, nitro: Double) {
     let pxPerUnit = cam.focal / SC_TREE_Z
-    for k in 0..<6 {
-        let u = toDouble(k) / 5.0
+    for k in 0..<4 {
+        let u = toDouble(k) / 3.0
         let y = SC_TREE_BASE_Y + 0.5 + (SC_TREE_TOP - SC_TREE_BASE_Y - 1.0) * u
         let c = scProj(cam, SC_TREE_X, y, SC_TREE_Z)
         let rad = pxPerUnit * (2.9 - 2.0 * u)
@@ -814,11 +877,8 @@ private func scDrawTreeStar(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         innerColor: rgba(255.0, 236.0, 186.0, 0.30 + 0.12 * breathe),
         outerColor: rgba(255.0, 200.0, 120.0, 0.0)
     )
-    canvas.drawRadialGlow(
-        cx: c.x, cy: c.y, radius: starR * 1.9,
-        innerColor: rgba(255.0, 252.0, 240.0, 0.72),
-        outerColor: rgba(255.0, 226.0, 168.0, 0.0)
-    )
+    canvas.fillCircle(cx: c.x, cy: c.y, radius: starR * 1.9, color: rgba(255.0, 246.0, 214.0, 0.16))
+    canvas.fillCircle(cx: c.x, cy: c.y, radius: starR * 1.1, color: rgba(255.0, 252.0, 240.0, 0.42))
 
     // 长十字星芒
     let longArm = starR * (7.4 + 0.8 * breathe)
@@ -930,12 +990,10 @@ private func scDrawBauble(
         rect: DashRect(x: cx - r * 0.22, y: cy - r * 1.14, width: r * 0.44, height: r * 0.26),
         color: rgba(214.0, 180.0, 108.0, 0.95)
     )
-    // 半球外光
-    canvas.drawRadialGlow(
-        cx: cx, cy: cy, radius: r * 2.6,
-        innerColor: withAlpha(tint, 0.16 * (0.6 + 0.4 * tw)),
-        outerColor: withAlpha(tint, 0.0)
-    )
+    // 半球外光：用双层低透明度圆替代 radial glow（每球省一次全屏模糊采样）
+    let halo = 0.6 + 0.4 * tw
+    canvas.fillCircle(cx: cx, cy: cy, radius: r * 1.95, color: withAlpha(tint, 0.055 * halo))
+    canvas.fillCircle(cx: cx, cy: cy, radius: r * 1.32, color: withAlpha(tint, 0.070 * halo))
 }
 
 // MARK: - 松果
@@ -984,7 +1042,7 @@ private func scDrawMiniGift(canvas: DashCanvas, ctx: DashThemeContext, cx: Doubl
     canvas.fillRect(rect: DashRect(x: cx - w * 0.5, y: cy - h, width: w, height: h), color: rgba(196.0, 46.0, 54.0, 1.0))
     canvas.fillRect(rect: DashRect(x: cx + w * 0.16, y: cy - h, width: w * 0.34, height: h), color: rgba(126.0, 24.0, 32.0, 1.0))
     canvas.fillRect(rect: DashRect(x: cx - w * 0.5 - w * 0.10, y: cy - h - h * 0.20, width: w * 1.20, height: h * 0.20), color: rgba(222.0, 176.0, 88.0, 1.0))
-    canvas.fillRect(rect: DashRect(x: cx - w * 0.09, y: cy - h, width: w * 0.18, height: h), color: rgba(240.0, 198.0, 108, 1.0))
+    canvas.fillRect(rect: DashRect(x: cx - w * 0.09, y: cy - h, width: w * 0.18, height: h), color: rgba(240.0, 198.0, 108.0, 1.0))
     let tw = 0.5 + 0.5 * dSin(t * 1.4 + phase)
     canvas.fillCircle(cx: cx, cy: cy - h * 1.24, radius: s * 0.22, color: rgba(255.0, 226.0, 140.0, 0.55 + 0.35 * tw))
     canvas.drawRadialGlow(
@@ -1185,11 +1243,11 @@ private func scDrawGifts(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, 
         )
         // 暖光溢出
         let tw = 0.55 + 0.45 * dSin(t * 1.1 + toDouble(i))
-        canvas.drawRadialGlow(
-            cx: (pLB.x + pRB.x) * 0.5, cy: pLB.y - s * h * 0.4,
-            radius: dAbs(pRB.x - pLB.x) * 1.5,
-            innerColor: withAlpha(specs[i], 0.10 * tw), outerColor: withAlpha(specs[i], 0.0)
-        )
+        let gcx = (pLB.x + pRB.x) * 0.5
+        let gcy = pLB.y - s * h * 0.4
+        let grx = dAbs(pRB.x - pLB.x) * 1.5
+        canvas.fillCircle(cx: gcx, cy: gcy, radius: grx, color: withAlpha(specs[i], 0.05 * tw))
+        canvas.fillCircle(cx: gcx, cy: gcy, radius: grx * 0.52, color: withAlpha(specs[i], 0.07 * tw))
     }
 }
 
@@ -1291,85 +1349,122 @@ private func scDrawSnowman(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam
     )
 }
 
-// MARK: - 驯鹿
+// MARK: - 远处分层雪松林（补足远景纵深，纯三角叠层，轻量）
 
-private func scDrawReindeer(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double) {
-    let m = ctx.metrics
-    let X = SC_TREE_X + 6.55
-    let Z = 19.6
-    let s = cam.focal / Z
-
-    let anchor = scProj(cam, X, 0.0, Z)
-    scFillEllipse(canvas: canvas, cx: anchor.x, cy: anchor.y, rx: s * 0.92, ry: s * 0.24, color: rgba(4.0, 10.0, 24.0, 0.38))
-
-    let bodyC = scProj(cam, X, 2.10, Z)
-    let bodyRX = s * 0.72
-    let bodyRY = s * 0.40
-    scFillEllipse(canvas: canvas, cx: bodyC.x, cy: bodyC.y, rx: bodyRX, ry: bodyRY, color: rgba(96.0, 62.0, 38.0, 0.98))
-    scFillEllipse(canvas: canvas, cx: bodyC.x - bodyRX * 0.22, cy: bodyC.y - bodyRY * 0.30, rx: bodyRX * 0.62, ry: bodyRY * 0.46, color: rgba(140.0, 100.0, 68.0, 0.42))
-
-    // 头
-    let headC = scProj(cam, X - 0.80, 2.66, Z)
-    canvas.fillCircle(cx: headC.x, cy: headC.y, radius: s * 0.27, color: rgba(104.0, 68.0, 42.0, 0.98))
-    // 口鼻
-    let muz = DashPath()
-    muz.moveTo(headC.x - s * 0.10, headC.y - s * 0.06)
-    muz.lineTo(headC.x - s * 0.46, headC.y + s * 0.02)
-    muz.lineTo(headC.x - s * 0.44, headC.y + s * 0.14)
-    muz.lineTo(headC.x - s * 0.08, headC.y + s * 0.14)
-    muz.close()
-    canvas.fillPath(path: muz, color: rgba(58.0, 38.0, 26.0, 0.98))
-    canvas.fillCircle(cx: headC.x - s * 0.42, cy: headC.y + s * 0.02, radius: s * 0.055, color: rgba(230.0, 86.0, 82.0, 0.92))
-    // 眼
-    canvas.fillCircle(cx: headC.x - s * 0.12, cy: headC.y - s * 0.06, radius: s * 0.045, color: rgba(248.0, 226.0, 150.0, 0.95))
-
-    // 鹿角（多叉）
-    let hornBase = scProj(cam, X - 0.62, 2.92, Z)
-    for k in 0..<2 {
-        let dir = 1.0 - 2.0 * toDouble(k)
-        let tipX = hornBase.x + dir * s * 0.46
-        let tipY = hornBase.y - s * 0.98
-        canvas.strokePath(
-            path: scSeg(hornBase.x, hornBase.y, tipX, tipY),
-            color: rgba(158.0, 128.0, 92.0, 0.94),
-            lineWidth: mLine(m, 1.6), cap: .round, join: .round, dash: nil
-        )
-        for j in 0..<3 {
-            let u = 0.30 + 0.30 * toDouble(j)
-            let bx = hornBase.x + (tipX - hornBase.x) * u
-            let by = hornBase.y + (tipY - hornBase.y) * u
-            let dx = dir * s * (0.26 - 0.06 * toDouble(j))
-            let dy = -s * (0.30 - 0.04 * toDouble(j))
-            canvas.strokePath(
-                path: scSeg(bx, by, bx + dx, by + dy),
-                color: rgba(158.0, 128.0, 92.0, 0.90),
-                lineWidth: mLine(m, 1.3), cap: .round, join: .round, dash: nil
+private func scDrawDistantPines(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double) {
+    let W = ctx.screen.width
+    for i in 0..<14 {
+        let layer = i % 3
+        let lf = toDouble(layer) / 2.0
+        let h1 = scBits(i, 1301.0)
+        let h2 = scBits(i, 1307.0)
+        let h3 = scBits(i, 1311.0)
+        let Z = 46.0 + 24.0 * lf + 22.0 * h1
+        let sFrac = 0.03 + 0.94 * ((toDouble(i) + 0.5 + (h2 - 0.5) * 0.6) / 14.0)
+        let X = (sFrac * W - cam.cx) * Z / cam.focal
+        let baseP = scProj(cam, X, 0.0, Z)
+        let ppu = cam.focal / Z
+        let ht = ppu * (4.4 + 2.2 * h3)
+        let hw = ht * 0.30
+        let colBase = mixColor(rgba(24.0, 46.0, 74.0), rgba(120.0, 150.0, 190.0), 0.22 + 0.74 * lf)
+        let alpha = 0.58 + 0.32 * lf
+        let sway = dSin(t * 0.24 + toDouble(i) * 1.3) * hw * 0.05
+        for k in 0..<3 {
+            let shrink = 1.0 - toDouble(k) * 0.30
+            let yTop = baseP.y - ht * (0.40 + 0.29 * toDouble(k))
+            let yBot = baseP.y - ht * (0.04 + 0.30 * toDouble(k))
+            let hwK = hw * shrink
+            let cxK = baseP.x + sway * (1.0 + toDouble(k) * 0.4)
+            let tri = DashPath()
+            tri.moveTo(cxK, yTop)
+            tri.lineTo(cxK + hwK, yBot)
+            tri.lineTo(cxK - hwK, yBot)
+            tri.close()
+            canvas.fillPath(
+                path: tri,
+                color: withAlpha(colBase, alpha * (0.70 + 0.12 * toDouble(k)))
             )
+            if k == 2 {
+                let capW = hwK * 1.15
+                let capB = yTop + (yBot - yTop) * 0.46
+                let cap = DashPath()
+                cap.moveTo(cxK, yTop)
+                cap.lineTo(cxK + capW * 0.5, capB)
+                cap.lineTo(cxK - capW * 0.5, capB)
+                cap.close()
+                canvas.fillPath(path: cap, color: rgba(208.0, 226.0, 250.0, (0.34 + 0.22 * lf) * alpha))
+            }
         }
     }
+}
 
-    // 腿
-    for i in 0..<4 {
-        let lx = X - 0.52 + 0.38 * toDouble(i)
-        let top = scProj(cam, lx, 1.80, Z)
-        let bot = scProj(cam, lx, 0.0, Z)
-        canvas.strokePath(
-            path: scSeg(top.x, top.y, bot.x, bot.y),
-            color: rgba(84.0, 54.0, 34.0, 0.96),
-            lineWidth: mLine(m, 2.2), cap: .round, join: .round, dash: nil
+// MARK: - 树底雪地镜面倒影
+
+private func scDrawTreeReflection(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double) {
+    let base = scProj(cam, SC_TREE_X, 0.0, SC_TREE_Z)
+    let ppu = cam.focal / SC_TREE_Z
+    for i in 0..<6 {
+        let u = toDouble(i) / 5.0
+        let breath = 0.88 + 0.12 * dSin(t * 0.85 + u * 2.4)
+        let a = (0.22 - 0.18 * u) * breath
+        scFillEllipse(
+            canvas: canvas,
+            cx: base.x + (scBits(i, 1401.0) - 0.5) * ppu * 0.34,
+            cy: base.y + ppu * (0.16 + 0.60 * u),
+            rx: ppu * (2.50 + 1.05 * u),
+            ry: ppu * (0.14 + 0.30 * u),
+            color: rgba(255.0, 186.0, 110.0, a)
         )
     }
-
-    // 尾巴
-    let tail = scProj(cam, X + 0.72, 2.24, Z)
-    scFillEllipse(canvas: canvas, cx: tail.x, cy: tail.y, rx: s * 0.14, ry: s * 0.16, color: rgba(228.0, 204.0, 170.0, 0.92))
-
-    // 背上暖光（若有雪）
-    let tw = 0.5 + 0.5 * dSin(t * 1.0)
     canvas.drawRadialGlow(
-        cx: bodyC.x, cy: bodyC.y - bodyRY * 0.6, radius: s * 1.5,
-        innerColor: rgba(255.0, 196.0, 120.0, 0.06 * tw), outerColor: rgba(255.0, 170.0, 90.0, 0.0)
+        cx: base.x, cy: base.y - ppu * 1.6, radius: ppu * 3.3,
+        innerColor: rgba(255.0, 178.0, 96.0, 0.06),
+        outerColor: rgba(255.0, 150.0, 70.0, 0.0)
     )
+}
+
+// MARK: - 树前散落小礼物盒
+
+private func scDrawSnowGifts(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double) {
+    for i in 0..<4 {
+        let h1 = scBits(i, 1501.0)
+        let h2 = scBits(i, 1507.0)
+        let X = (h1 - 0.45) * 8.6 + 2.0
+        let Z = 17.0 + 5.0 * h2
+        let p = scProj(cam, X, 0.0, Z)
+        let ppu = cam.focal / Z
+        let sz = ppu * (0.32 + 0.20 * h1)
+        let tw = 0.5 + 0.5 * dSin(t * 0.9 + toDouble(i) * 1.7)
+        var bodyCol = rgba(196.0, 46.0, 54.0)
+        if i == 1 {
+            bodyCol = rgba(222.0, 172.0, 86.0)
+        } else if i == 2 {
+            bodyCol = rgba(38.0, 122.0, 86.0)
+        }
+        scFillEllipse(
+            canvas: canvas, cx: p.x, cy: p.y + sz * 0.05,
+            rx: sz * 0.86, ry: sz * 0.30, color: rgba(6.0, 16.0, 34.0, 0.34)
+        )
+        canvas.fillCircle(cx: p.x, cy: p.y - sz * 0.50, radius: sz * 1.20, color: withAlpha(bodyCol, 0.05 + 0.05 * tw))
+        canvas.fillCircle(cx: p.x, cy: p.y - sz * 0.50, radius: sz * 0.80, color: withAlpha(bodyCol, 0.06 + 0.05 * tw))
+        canvas.fillRect(
+            rect: DashRect(x: p.x - sz * 0.46, y: p.y - sz * 0.92, width: sz * 0.92, height: sz * 0.86),
+            color: withAlpha(bodyCol, 0.97)
+        )
+        canvas.fillRect(
+            rect: DashRect(x: p.x + sz * 0.12, y: p.y - sz * 0.92, width: sz * 0.34, height: sz * 0.86),
+            color: rgba(10.0, 12.0, 20.0, 0.26)
+        )
+        canvas.fillRect(
+            rect: DashRect(x: p.x - sz * 0.09, y: p.y - sz * 0.92, width: sz * 0.18, height: sz * 0.86),
+            color: rgba(240.0, 198.0, 108.0, 0.94)
+        )
+        canvas.fillRect(
+            rect: DashRect(x: p.x - sz * 0.56, y: p.y - sz * 1.12, width: sz * 1.12, height: sz * 0.22),
+            color: withAlpha(mixColor(bodyCol, rgba(255.0, 255.0, 255.0), 0.30), 0.97)
+        )
+        canvas.fillCircle(cx: p.x, cy: p.y - sz * 1.22, radius: sz * 0.14, color: rgba(255.0, 226.0, 150.0, 0.62 + 0.30 * tw))
+    }
 }
 
 
@@ -1477,7 +1572,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     let boost = 1.0 + 1.15 * nitro
 
     // 远层
-    for i in 0..<64 {
+    for i in 0..<44 {
         let seed = scBits(i, 901.0)
         let speed = mPx(m, 16.0 + 26.0 * seed) * boost
         let ySpan = H * (0.86 + 0.3 * seed)
@@ -1490,7 +1585,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 中层
-    for i in 0..<38 {
+    for i in 0..<26 {
         let seed = scBits(i, 921.0)
         let speed = mPx(m, 40.0 + 60.0 * seed) * boost
         let ySpan = H * 1.1
@@ -1503,7 +1598,7 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
     }
 
     // 近层（大光斑，带轻微模糊感）
-    for i in 0..<14 {
+    for i in 0..<10 {
         let seed = scBits(i, 941.0)
         let speed = mPx(m, 96.0 + 130.0 * seed) * boost
         let ySpan = H * 1.25
@@ -1511,10 +1606,8 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
         let sway = dSin(t * (1.2 + seed * 1.9) + toDouble(i) * 2.1) * mPx(m, 26.0) * wind
         let px = dRem(scBits(i, 951.0) * W + sway + t * mPx(m, 22.0) * wind, W)
         let rr = mPx(m, 2.6 + 2.6 * seed)
-        canvas.drawRadialGlow(
-            cx: px, cy: py, radius: rr * 3.2,
-            innerColor: rgba(236.0, 246.0, 255, 0.30), outerColor: rgba(200.0, 226.0, 255, 0.0)
-        )
+        canvas.fillCircle(cx: px, cy: py, radius: rr * 2.4, color: rgba(216.0, 234.0, 255, 0.12))
+        canvas.fillCircle(cx: px, cy: py, radius: rr * 1.5, color: rgba(236.0, 246.0, 255, 0.26))
         canvas.fillCircle(cx: px, cy: py, radius: rr, color: rgba(252.0, 254.0, 255, 0.88))
     }
 }
@@ -1523,133 +1616,265 @@ private func scDrawSnowfall(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCa
 
 private func scDrawSleigh(canvas: DashCanvas, ctx: DashThemeContext, cam: ScCam, t: Double, nitro: Double) {
     let m = ctx.metrics
-    let a = dClamp(nitro * 1.15, 0.0, 1.0)
+    let W = ctx.screen.width
+    let H = ctx.screen.height
+    let nitroA = dClamp(nitro, 0.0, 1.0)
+    let bandH = dMax(mPx(m, 34.0), ctx.screen.topInset + mPx(m, 12.0))
+
+    // 机体基准尺寸（氮气时略放大）
+    let s = mPx(m, 46.0) * (0.94 + 0.18 * nitroA)
+
+    // 水平位置：画面水平中央，缓慢左右微漂（5 寸屏收紧范围避免出画）
+    var manX = W * 0.52 + dSin(t * 0.37) * mPx(m, 5.0)
+    if m.isCompactScreen {
+        manX = dClamp(manX, W * 0.36, W * 0.64)
+    }
+
+    // 9 秒循环：0.00-0.30 自上方落下 / 0.30-0.64 悬停浮动 / 0.64-1.00 飞升淡出
+    let cyc = dRem(t, 9.0)
+    let u = dClamp(cyc / 9.0, 0.0, 1.0)
+    let hoverY = dClamp(H * 0.30, bandH + mPx(m, 88.0), H * 0.46)
+    let topY = -s * 1.6
+    var manY = hoverY
+    var riseA = 1.0
+    if u < 0.30 {
+        let k = dClamp(u / 0.30, 0.0, 1.0)
+        manY = topY + (hoverY - topY) * k * k
+        riseA = dClamp(k / 0.35, 0.0, 1.0)
+    } else if u <= 0.64 {
+        manY = hoverY + dSin(t * 1.15) * mPx(m, 5.0)
+    } else {
+        let k = dClamp((u - 0.64) / 0.36, 0.0, 1.0)
+        manY = hoverY + (topY - hoverY) * k * k
+        if k > 0.88 {
+            riseA = dClamp((1.0 - k) / 0.12, 0.0, 1.0)
+        }
+    }
+    let a = (0.94 + 0.06 * nitroA) * riseA
     if a < 0.02 {
         return
     }
-    let W = ctx.screen.width
-    let H = ctx.screen.height
-    let bob = dSin(t * 1.15) * mPx(m, 5.0)
-    // 氮气抬头推近后放大雪橇，保证圣诞老人可辨识
-    let s = mPx(m, 50.0) * (0.90 + 0.30 * a)
-    // 顶部丝带遮挡带底边
-    let bandH = dMax(mPx(m, 34.0), ctx.screen.topInset + mPx(m, 12.0))
-    // 圣诞老人：画面上方偏左，避开顶部遮挡带，5 寸屏再避开右侧 642..844 / 44..260
-    var manX = W * 0.215 + dSin(t * 0.37) * mPx(m, 6.0)
-    let isFiveInch = m.isCompactScreen
-    if isFiveInch {
-        manX = dMin(manX, W * 0.34)
-    }
-    var manY = bandH + mPx(m, 124.0) + (1.0 - a) * mPx(m, 74.0) + bob
-    manY = dMax(manY, bandH + mPx(m, 66.0))
-    manY = dMin(manY, H * 0.54)
-    // 由圣诞老人位置反推雪橇基准点（圣诞老人坐于座舱偏左）
-    let cx = manX - s * 0.30
-    let cy = manY - s * 0.16
 
-    // 拖尾光带
-    for i in 0..<16 {
-        let u = toDouble(i) / 16.0
-        let tx = cx - s * (1.6 + 3.4 * u)
-        let ty = cy - s * 0.10 - dSin(t * 1.6 + u * 5.0) * s * 0.10 + u * s * 0.18
-        let rr = s * (0.34 - 0.24 * u)
-        canvas.fillCircle(cx: tx, cy: ty, radius: rr, color: rgba(226.0, 240.0, 255, 0.30 * a * (1.0 - u)))
-    }
-    for i in 0..<7 {
-        let u = toDouble(i) / 6.0
+    let cx = manX - s * 0.28
+    let cy = manY - s * 0.14
+
+    // 拖尾光带：4 层（原 7 层），沿运动反方向逐渐变淡
+    for i in 0..<4 {
+        let uu = toDouble(i) / 3.0
         canvas.drawRadialGlow(
-            cx: cx - s * (1.2 + 3.6 * u), cy: cy + u * s * 0.20 + mPx(m, 2.0),
-            radius: s * 1.4,
-            innerColor: rgba(255.0, 208.0, 130.0, 0.14 * a * (1.0 - u)),
-            outerColor: rgba(255.0, 180.0, 90.0, 0.0)
+            cx: cx - s * (0.95 + 2.30 * uu),
+            cy: cy + s * (0.10 + 0.16 * uu),
+            radius: s * (2.05 - 0.45 * uu),
+            innerColor: rgba(255.0, 206.0, 132.0, (0.17 - 0.11 * uu) * a),
+            outerColor: rgba(255.0, 170.0, 90.0, 0.0)
         )
     }
 
-    // 雪橇底板
+    // 星尘（沿拖尾下落）
+    for i in 0..<10 {
+        let uu = scBits(i, 961.0)
+        let px = cx - s * (0.5 + 4.4 * uu)
+        let py = cy + s * (0.24 + 0.48 * scBits(i, 967.0)) + dSin(t * 2.0 + uu * 6.0) * s * 0.12
+        let tw = 0.5 + 0.5 * dSin(t * 3.0 + toDouble(i))
+        canvas.fillCircle(cx: px, cy: py, radius: mPx(m, 0.8 + 1.1 * uu), color: rgba(255.0, 240.0, 200.0, 0.42 * a * tw))
+    }
+
+    // 金色双滑轨（弓形金属，带前端上翘）
     let runner = DashPath()
-    runner.moveTo(cx - s * 0.05, cy + s * 0.86)
-    runner.quadTo(cx + s * 0.86, cy + s * 0.96, cx + s * 1.16, cy + s * 0.52)
+    runner.moveTo(cx - s * 0.16, cy + s * 0.84)
+    runner.quadTo(cx + s * 0.82, cy + s * 1.00, cx + s * 1.26, cy + s * 0.52)
+    runner.moveTo(cx - s * 0.10, cy + s * 0.60)
+    runner.quadTo(cx + s * 0.68, cy + s * 0.76, cx + s * 1.06, cy + s * 0.40)
     canvas.strokePath(
-        path: runner, color: rgba(214.0, 178.0, 106, 0.95 * a),
-        lineWidth: mLine(m, 3.0), cap: .round, join: .round, dash: nil
+        path: runner, color: rgba(252.0, 214.0, 140.0, 0.90 * a),
+        lineWidth: mLine(m, 2.0), cap: .round, join: .round, dash: nil
     )
+
+    // 红色车身（金描边）
     let bodyP = DashPath()
-    bodyP.moveTo(cx - s * 0.02, cy + s * 0.82)
-    bodyP.lineTo(cx + s * 1.02, cy + s * 0.72)
-    bodyP.lineTo(cx + s * 1.16, cy + s * 0.20)
-    bodyP.quadTo(cx + s * 0.60, cy + s * 0.44, cx - s * 0.02, cy + s * 0.50)
+    bodyP.moveTo(cx - s * 0.74, cy + s * 0.10)
+    bodyP.quadTo(cx - s * 0.60, cy + s * 0.66, cx + s * 0.46, cy + s * 0.70)
+    bodyP.quadTo(cx + s * 1.18, cy + s * 0.66, cx + s * 1.24, cy + s * 0.34)
+    bodyP.quadTo(cx + s * 0.80, cy + s * 0.24, cx + s * 0.30, cy + s * 0.20)
+    bodyP.quadTo(cx - s * 0.26, cy + s * 0.16, cx - s * 0.74, cy + s * 0.10)
     bodyP.close()
     canvas.fillPath(path: bodyP, color: rgba(176.0, 32.0, 40.0, 0.97 * a))
-
-    // 圣诞老人（位置由上方 manX / manY 统一决定）
-    canvas.fillCircle(cx: manX, cy: manY - s * 0.30, radius: s * 0.26, color: rgba(250.0, 206.0, 176.0, 0.97 * a))
-    let beard = DashPath()
-    beard.moveTo(manX - s * 0.24, manY - s * 0.26)
-    beard.quadTo(manX, manY + s * 0.16, manX + s * 0.24, manY - s * 0.26)
-    beard.close()
-    canvas.fillPath(path: beard, color: rgba(246.0, 250.0, 255.0, 0.96 * a))
-    canvas.fillCircle(cx: manX, cy: manY - s * 0.34, radius: s * 0.075, color: rgba(228.0, 54.0, 58.0, 0.96 * a))
-    // 帽
-    let hatP = DashPath()
-    hatP.moveTo(manX - s * 0.26, manY - s * 0.50)
-    hatP.lineTo(manX + s * 0.26, manY - s * 0.50)
-    hatP.lineTo(manX + s * 0.44, manY - s * 0.80)
-    hatP.close()
-    canvas.fillPath(path: hatP, color: rgba(200.0, 34.0, 42.0, 0.97 * a))
-    canvas.fillCircle(cx: manX + s * 0.44, cy: manY - s * 0.82, radius: s * 0.09, color: rgba(252.0, 252.0, 255.0, 0.96 * a))
-    // 绒球与口袋暖光
-    canvas.drawRadialGlow(
-        cx: manX, cy: manY - s * 0.2, radius: s * 1.5,
-        innerColor: rgba(255.0, 190.0, 120, 0.16 * a), outerColor: rgba(255.0, 160.0, 90.0, 0.0)
+    canvas.strokePath(
+        path: bodyP, color: rgba(255.0, 218.0, 148.0, 0.86 * a),
+        lineWidth: mLine(m, 1.5), cap: .round, join: .round, dash: nil
     )
 
-    // 前方驯鹿剪影
-    let dx = cx + s * 2.05
-    let dy = cy + s * 0.18
-    let bodyD = DashPath()
-    bodyD.moveTo(dx - s * 0.62, dy - s * 0.05)
-    bodyD.quadTo(dx - s * 0.20, dy - s * 0.42, dx + s * 0.42, dy - s * 0.26)
-    bodyD.quadTo(dx + s * 0.72, dy - s * 0.16, dx + s * 0.66, dy + s * 0.06)
-    bodyD.quadTo(dx + s * 0.10, dy + s * 0.28, dx - s * 0.55, dy + s * 0.16)
-    bodyD.close()
-    canvas.fillPath(path: bodyD, color: rgba(126.0, 88.0, 62.0, 0.97 * a))
+    // 车身金色雕花曲线（两道）
+    let scroll = DashPath()
+    scroll.moveTo(cx - s * 0.52, cy + s * 0.40)
+    scroll.quadTo(cx - s * 0.10, cy + s * 0.58, cx + s * 0.34, cy + s * 0.44)
+    scroll.moveTo(cx + s * 0.10, cy + s * 0.60)
+    scroll.quadTo(cx + s * 0.52, cy + s * 0.72, cx + s * 0.96, cy + s * 0.50)
+    canvas.strokePath(
+        path: scroll, color: rgba(255.0, 226.0, 168.0, 0.42 * a),
+        lineWidth: mLine(m, 0.9), cap: .round, join: .round, dash: nil
+    )
+
+    // 座椅靠背
+    let backP = DashPath()
+    backP.moveTo(cx - s * 0.66, cy + s * 0.14)
+    backP.quadTo(cx - s * 0.86, cy - s * 0.44, cx - s * 0.40, cy - s * 0.62)
+    backP.lineTo(cx - s * 0.24, cy - s * 0.52)
+    backP.quadTo(cx - s * 0.50, cy - s * 0.30, cx - s * 0.44, cy + s * 0.12)
+    backP.close()
+    canvas.fillPath(path: backP, color: rgba(140.0, 22.0, 32.0, 0.94 * a))
+
+    // 圣诞老人：红衣身体 + 黑腰带 + 白胡子 + 红帽子
+    let sx0 = cx - s * 0.16
+    let sy0 = cy - s * 0.16
+    let torso = DashPath()
+    torso.moveTo(sx0 - s * 0.30, sy0 + s * 0.30)
+    torso.quadTo(sx0 - s * 0.34, sy0 - s * 0.26, sx0 + s * 0.02, sy0 - s * 0.34)
+    torso.quadTo(sx0 + s * 0.32, sy0 - s * 0.24, sx0 + s * 0.28, sy0 + s * 0.30)
+    torso.close()
+    canvas.fillPath(path: torso, color: rgba(198.0, 34.0, 44.0, 0.97 * a))
+    // 黑腰带
+    canvas.fillRect(
+        rect: DashRect(x: sx0 - s * 0.30, y: sy0 + s * 0.02, width: s * 0.58, height: s * 0.14),
+        color: rgba(26.0, 20.0, 22.0, 0.92 * a)
+    )
+    canvas.fillRect(
+        rect: DashRect(x: sx0 - s * 0.06, y: sy0 + s * 0.01, width: s * 0.12, height: s * 0.16),
+        color: rgba(252.0, 212.0, 130.0, 0.92 * a)
+    )
+    // 白胡子
+    let beardP = DashPath()
+    beardP.moveTo(sx0 - s * 0.18, sy0 - s * 0.30)
+    beardP.quadTo(sx0 - s * 0.22, sy0 + s * 0.06, sx0 + s * 0.02, sy0 + s * 0.04)
+    beardP.quadTo(sx0 + s * 0.22, sy0 + s * 0.02, sx0 + s * 0.16, sy0 - s * 0.30)
+    beardP.close()
+    canvas.fillPath(path: beardP, color: rgba(246.0, 244.0, 240.0, 0.95 * a))
+    // 脸
+    canvas.fillCircle(cx: sx0, cy: sy0 - s * 0.30, radius: s * 0.13, color: rgba(248.0, 208.0, 176.0, 0.96 * a))
+    // 红帽子（帽尖后倾，带白绒球）
+    let hatP = DashPath()
+    hatP.moveTo(sx0 - s * 0.20, sy0 - s * 0.34)
+    hatP.quadTo(sx0 - s * 0.10, sy0 - s * 0.62, sx0 + s * 0.10, sy0 - s * 0.56)
+    hatP.quadTo(sx0 + s * 0.34, sy0 - s * 0.50, sx0 + s * 0.30, sy0 - s * 0.34)
+    hatP.close()
+    canvas.fillPath(path: hatP, color: rgba(206.0, 40.0, 48.0, 0.97 * a))
+    canvas.fillCircle(cx: sx0 + s * 0.34, cy: sy0 - s * 0.50, radius: s * 0.07, color: rgba(248.0, 246.0, 242, 0.95 * a))
+    // 帽檐白边
+    canvas.fillRect(
+        rect: DashRect(x: sx0 - s * 0.21, y: sy0 - s * 0.40, width: s * 0.42, height: s * 0.08),
+        color: rgba(248.0, 246.0, 242, 0.92 * a)
+    )
+    // 缰绳（从手部延伸到驯鹿）
+    let rein = DashPath()
+    rein.moveTo(sx0 + s * 0.22, sy0 + s * 0.16)
+    rein.quadTo(sx0 + s * 1.20, sy0 - s * 0.06, cx + s * 1.86, cy + s * 0.02)
+    canvas.strokePath(
+        path: rein, color: rgba(252.0, 222.0, 164.0, 0.55 * a),
+        lineWidth: mLine(m, 0.9), cap: .round, join: .round, dash: nil
+    )
+    // 礼物袋暖光（袋口 1 次 glow）
+    canvas.drawRadialGlow(
+        cx: cx - s * 0.62, cy: cy + s * 0.06, radius: s * 0.62,
+        innerColor: rgba(255.0, 196.0, 120.0, 0.24 * a), outerColor: rgba(255.0, 170.0, 90.0, 0.0)
+    )
+
+    // 前方驯鹿：浅棕立体造型（背脊高光 / 腹底暗部 / 白胸腹 / 红围巾 / 白鹿角）
+    let dx = cx + s * 2.02
+    let dy = cy + s * 0.16
+    let deerBody = DashPath()
+    deerBody.moveTo(dx - s * 0.62, dy - s * 0.04)
+    deerBody.quadTo(dx - s * 0.20, dy - s * 0.46, dx + s * 0.38, dy - s * 0.30)
+    deerBody.quadTo(dx + s * 0.72, dy - s * 0.20, dx + s * 0.66, dy + s * 0.04)
+    deerBody.quadTo(dx + s * 0.10, dy + s * 0.30, dx - s * 0.56, dy + s * 0.20)
+    deerBody.close()
+    canvas.fillPath(path: deerBody, color: rgba(150.0, 110.0, 78.0, 0.97 * a))
+    // 背脊高光
+    scFillEllipse(
+        canvas: canvas, cx: dx - s * 0.08, cy: dy - s * 0.26,
+        rx: s * 0.40, ry: s * 0.11, color: rgba(198.0, 164.0, 124, 0.85 * a)
+    )
+    // 腹底暗部
+    scFillEllipse(
+        canvas: canvas, cx: dx + s * 0.02, cy: dy + s * 0.16,
+        rx: s * 0.46, ry: s * 0.13, color: rgba(88.0, 58.0, 40.0, 0.80 * a)
+    )
+    // 白色胸腹
+    scFillEllipse(
+        canvas: canvas, cx: dx + s * 0.36, cy: dy + s * 0.04,
+        rx: s * 0.21, ry: s * 0.19, color: rgba(244.0, 240.0, 232.0, 0.90 * a)
+    )
+    // 四条细腿（前后交替摆动）
     for k in 0..<4 {
-        let lx = dx - s * 0.46 + toDouble(k) * s * 0.34
-        let swing = dSin(t * 3.2 + toDouble(k) * 1.5) * s * 0.12
+        let lx = dx - s * 0.44 + toDouble(k) * s * 0.34
+        let swing = dSin(t * 3.2 + toDouble(k) * 1.5) * s * 0.13
         canvas.strokePath(
-            path: scSeg(lx, dy + s * 0.14, lx + swing, dy + s * 0.60),
-            color: rgba(96.0, 66.0, 46.0, 0.95 * a),
-            lineWidth: mLine(m, 2.0), cap: .round, join: .round, dash: nil
+            path: scSeg(lx, dy + s * 0.14, lx + swing, dy + s * 0.62),
+            color: rgba(104.0, 72.0, 48.0, 0.95 * a),
+            lineWidth: mLine(m, 1.6), cap: .round, join: .round, dash: nil
+        )
+        canvas.fillCircle(
+            cx: lx + swing, cy: dy + s * 0.64,
+            radius: mLine(m, 1.4), color: rgba(60.0, 42.0, 30.0, 0.90 * a)
         )
     }
+    // 颈
     canvas.strokePath(
-        path: scSeg(dx + s * 0.48, dy - s * 0.20, dx + s * 0.86, dy - s * 0.56),
-        color: rgba(126.0, 88.0, 62.0, 0.97 * a),
-        lineWidth: mLine(m, 6.0), cap: .round, join: .round, dash: nil
+        path: scSeg(dx + s * 0.46, dy - s * 0.20, dx + s * 0.84, dy - s * 0.56),
+        color: rgba(150.0, 110.0, 78.0, 0.97 * a),
+        lineWidth: mLine(m, 5.0), cap: .round, join: .round, dash: nil
     )
-    canvas.fillCircle(cx: dx + s * 0.92, cy: dy - s * 0.60, radius: s * 0.16, color: rgba(136.0, 96.0, 68.0, 0.97 * a))
+    // 头
+    scFillEllipse(
+        canvas: canvas, cx: dx + s * 0.92, cy: dy - s * 0.60,
+        rx: s * 0.19, ry: s * 0.13, color: rgba(162.0, 122.0, 88.0, 0.97 * a)
+    )
+    // 耳朵
+    let earP = DashPath()
+    earP.moveTo(dx + s * 0.84, dy - s * 0.72)
+    earP.lineTo(dx + s * 0.74, dy - s * 0.92)
+    earP.lineTo(dx + s * 0.96, dy - s * 0.74)
+    earP.close()
+    canvas.fillPath(path: earP, color: rgba(150.0, 110.0, 78.0, 0.95 * a))
+    // 白色分叉鹿角
     for side in 0..<2 {
         let dirX = 1.0 - 2.0 * toDouble(side)
+        let ax = dx + s * 0.90 + dirX * s * 0.04
+        let ay = dy - s * 0.72
         canvas.strokePath(
-            path: scSeg(dx + s * 0.92 + dirX * s * 0.05, dy - s * 0.70, dx + s * 0.92 + dirX * s * 0.40, dy - s * 1.02),
-            color: rgba(232.0, 214.0, 176.0, 0.92 * a),
-            lineWidth: mLine(m, 1.8), cap: .round, join: .round, dash: nil
+            path: scSeg(ax, ay, ax + dirX * s * 0.32, ay - s * 0.30),
+            color: rgba(234.0, 220.0, 188.0, 0.94 * a),
+            lineWidth: mLine(m, 1.6), cap: .round, join: .round, dash: nil
+        )
+        canvas.strokePath(
+            path: scSeg(ax + dirX * s * 0.14, ay - s * 0.13, ax + dirX * s * 0.08, ay - s * 0.36),
+            color: rgba(234.0, 220.0, 188.0, 0.90 * a),
+            lineWidth: mLine(m, 1.2), cap: .round, join: .round, dash: nil
+        )
+        canvas.strokePath(
+            path: scSeg(ax + dirX * s * 0.28, ay - s * 0.26, ax + dirX * s * 0.46, ay - s * 0.30),
+            color: rgba(234.0, 220.0, 188.0, 0.90 * a),
+            lineWidth: mLine(m, 1.2), cap: .round, join: .round, dash: nil
         )
     }
-    canvas.fillCircle(cx: dx + s * 1.04, cy: dy - s * 0.55, radius: s * 0.06, color: rgba(255.0, 92.0, 92.0, 0.96 * a))
-    canvas.drawRadialGlow(
-        cx: dx + s * 1.04, cy: dy - s * 0.55, radius: s * 0.42,
-        innerColor: rgba(255.0, 80.0, 80.0, 0.30 * a), outerColor: rgba(255.0, 60.0, 60.0, 0.0)
+    // 红围巾
+    let scarfP = DashPath()
+    scarfP.moveTo(dx + s * 0.52, dy - s * 0.32)
+    scarfP.quadTo(dx + s * 0.72, dy - s * 0.26, dx + s * 0.78, dy - s * 0.42)
+    scarfP.quadTo(dx + s * 0.64, dy - s * 0.48, dx + s * 0.52, dy - s * 0.42)
+    scarfP.close()
+    canvas.fillPath(path: scarfP, color: rgba(206.0, 40.0, 46.0, 0.96 * a))
+    canvas.strokePath(
+        path: scSeg(dx + s * 0.62, dy - s * 0.32, dx + s * 0.56 - dSin(t * 2.4) * s * 0.10, dy - s * 0.08),
+        color: rgba(206.0, 40.0, 46.0, 0.92 * a),
+        lineWidth: mLine(m, 1.8), cap: .round, join: .round, dash: nil
     )
-
-    // 星尘尾迹
-    for i in 0..<24 {
-        let u = scBits(i, 961.0)
-        let px = cx - s * (0.4 + 4.2 * u)
-        let py = cy + s * (0.2 + 0.5 * scBits(i, 967.0)) + dSin(t * 2.0 + u * 6.0) * s * 0.12
-        let tw = 0.5 + 0.5 * dSin(t * 3.0 + toDouble(i))
-        canvas.fillCircle(cx: px, cy: py, radius: mPx(m, 0.8 + 1.1 * u), color: rgba(255.0, 240.0, 200.0, 0.42 * a * tw))
-    }
+    // 眼 + 红鼻（含 1 次 glow）
+    canvas.fillCircle(cx: dx + s * 0.98, cy: dy - s * 0.64, radius: mLine(m, 1.2), color: rgba(24.0, 16.0, 12.0, 0.92 * a))
+    canvas.fillCircle(cx: dx + s * 1.06, cy: dy - s * 0.54, radius: s * 0.06, color: rgba(255.0, 92.0, 92.0, 0.96 * a))
+    canvas.drawRadialGlow(
+        cx: dx + s * 1.06, cy: dy - s * 0.54, radius: s * 0.40,
+        innerColor: rgba(255.0, 84.0, 84.0, 0.30 * a), outerColor: rgba(255.0, 60.0, 60.0, 0.0)
+    )
 }
 
 // MARK: - 霓虹手写标题
@@ -1663,28 +1888,57 @@ private func scDrawTitle(canvas: DashCanvas, ctx: DashThemeContext, t: Double, n
     if alpha < 0.05 {
         return
     }
-    let px = W * 0.225
-    let py = H * 0.350 - H * 0.052 * nitro
-    let size = mSp(m, 31.0)
-    let titleText = "Merry Christmas"
 
-    // 外光晕（大范围暖金雾光）
+    let titleText = "Merry Christmas"
+    let subText = "SNOWY NIGHT"
+    let size = mSp(m, 24.0)
+    let subSize = mSp(m, 8.5)
+
+    // 顶部导航带高度（与 scDrawSleigh 一致）
+    let bandH = dMax(mPx(m, 34.0), ctx.screen.topInset + mPx(m, 12.0))
+
+    // 与 scDrawHud 一致的档位礼物盒纵向位置，用于标题避让
+    let dockH = mPx(m, 52.0)
+    let dockY = H - dMax(dockH + mPx(m, 8.0), ctx.screen.bottomInset + dockH * 0.55)
+    let safeTop = dMax(mPx(m, 12.0), ctx.screen.topInset + mPx(m, 8.0))
+    let safeBot = dockY - mPx(m, 28.0)
+    let ringR = dMin(dMin(W, H) * 0.185, dMax(mPx(m, 38.0), (safeBot - safeTop) * 0.34))
+    let gearCY = safeBot - ringR - mPx(m, 50.0)
+    let gearBH = mPx(m, 52.0)
+    let gearTopY = gearCY - gearBH * 0.5 - mPx(m, 13.0) - gearBH * 0.22
+
+    // 位置上移：标题在左侧 1/3 处，底线压到档位盒顶边之上至少 mPx(m,10.0)
+    let px = W * 0.34
+    var py = bandH + mPx(m, 22.0) + size * 0.92
+    let blockH = size * 1.06 + subSize * 1.9
+    let limitY = gearTopY - mPx(m, 10.0) - blockH
+    if py > limitY {
+        py = limitY
+    }
+    let minY = bandH + size * 0.95 + mPx(m, 8.0)
+    if py < minY {
+        py = minY
+    }
+    py = py - mPx(m, 5.0) * dClamp(nitro, 0.0, 1.0)
+
+    // 外光晕（全帧仅此 1 次）
     canvas.drawRadialGlow(
-        cx: px, cy: py - size * 0.22, radius: size * 5.2,
-        innerColor: rgba(255.0, 170.0, 78.0, 0.15 * alpha + 0.05 * nitro),
-        outerColor: rgba(255.0, 138.0, 56.0, 0.0)
+        cx: px + size * 1.9, cy: py - size * 0.26,
+        radius: size * 3.9,
+        innerColor: rgba(255.0, 186.0, 92.0, 0.13 * alpha + 0.04 * dClamp(nitro, 0.0, 1.0)),
+        outerColor: rgba(255.0, 152.0, 66.0, 0.0)
     )
 
-    // 第一层描边环（宽扩散，模拟霓虹灯管外泄）
-    let off1 = mPx(m, 2.6)
-    for i in 0..<12 {
-        let ang = toDouble(i) * (DASH_PI / 6.0)
+    // 外描边环：4 层（原 12 层）
+    let off1 = mPx(m, 2.1)
+    for i in 0..<4 {
+        let ang = toDouble(i) * (DASH_PI * 0.5) + DASH_PI * 0.25
         canvas.drawText(
             text: titleText,
             x: px + dCos(ang) * off1, y: py + dSin(ang) * off1,
             size: size,
             weight: .heavy,
-            color: rgba(255.0, 168.0, 74.0, 0.16 * alpha),
+            color: rgba(255.0, 168.0, 74.0, 0.20 * alpha),
             align: .center,
             monoDigits: false,
             glowColor: nil,
@@ -1692,16 +1946,16 @@ private func scDrawTitle(canvas: DashCanvas, ctx: DashThemeContext, t: Double, n
         )
     }
 
-    // 第二层描边环（内圈收紧）
-    let off2 = mPx(m, 1.1)
-    for i in 0..<8 {
-        let ang = toDouble(i) * (DASH_PI / 4.0)
+    // 内描边环：2 层（原 8 层）
+    let off2 = mPx(m, 0.9)
+    for i in 0..<2 {
+        let ang = toDouble(i) * DASH_PI + DASH_PI * 0.5
         canvas.drawText(
             text: titleText,
             x: px + dCos(ang) * off2, y: py + dSin(ang) * off2,
             size: size,
             weight: .heavy,
-            color: rgba(255.0, 220.0, 154.0, 0.26 * alpha),
+            color: rgba(255.0, 220.0, 154.0, 0.30 * alpha),
             align: .center,
             monoDigits: false,
             glowColor: nil,
@@ -1709,7 +1963,7 @@ private func scDrawTitle(canvas: DashCanvas, ctx: DashThemeContext, t: Double, n
         )
     }
 
-    // 主体（白热心 + 金色外发光，手写斜切）
+    // 主体
     canvas.drawText(
         text: titleText,
         x: px, y: py,
@@ -1722,21 +1976,21 @@ private func scDrawTitle(canvas: DashCanvas, ctx: DashThemeContext, t: Double, n
         skew: -0.04, kern: 0.0
     )
 
-    // 手绘感下划线（双层不等宽弧线 + 收尾亮点）
-    let uw = size * 3.55
-    let uy = py + size * 0.46
+    // 手绘感下划线（双层弧线 + 收尾亮点）
+    let uw = size * 3.30
+    let uy = py + size * 0.44
     let swash = DashPath()
     swash.moveTo(px - uw, uy + size * 0.10)
-    swash.quadTo(px, uy + size * 0.46, px + uw, uy - size * 0.02)
+    swash.quadTo(px, uy + size * 0.42, px + uw, uy - size * 0.02)
     canvas.strokePath(
-        path: swash, color: rgba(255.0, 196.0, 104.0, 0.42 * alpha),
+        path: swash, color: rgba(255.0, 196.0, 104.0, 0.44 * alpha),
         lineWidth: mLine(m, 1.2), cap: .round, join: .round, dash: nil
     )
     let swash2 = DashPath()
-    swash2.moveTo(px - uw * 0.72, uy + size * 0.28)
-    swash2.quadTo(px, uy + size * 0.56, px + uw * 0.66, uy + size * 0.12)
+    swash2.moveTo(px - uw * 0.72, uy + size * 0.26)
+    swash2.quadTo(px, uy + size * 0.52, px + uw * 0.66, uy + size * 0.12)
     canvas.strokePath(
-        path: swash2, color: rgba(255.0, 236.0, 186.0, 0.22 * alpha),
+        path: swash2, color: rgba(255.0, 236.0, 186.0, 0.24 * alpha),
         lineWidth: mLine(m, 0.8), cap: .round, join: .round, dash: nil
     )
     canvas.fillCircle(cx: px - uw, cy: uy + size * 0.10, radius: mPx(m, 1.3), color: rgba(255.0, 226.0, 160.0, 0.55 * alpha))
@@ -1744,26 +1998,26 @@ private func scDrawTitle(canvas: DashCanvas, ctx: DashThemeContext, t: Double, n
 
     // 副标题
     canvas.drawText(
-        text: "SNOWY NIGHT",
-        x: px, y: py + size * 1.42,
-        size: mSp(m, 10.0),
+        text: subText,
+        x: px, y: py + size * 1.28,
+        size: subSize,
         weight: .bold,
-        color: rgba(190.0, 220.0, 250.0, 0.50 * alpha),
+        color: rgba(190.0, 220.0, 250.0, 0.56 * alpha),
         align: .center,
         monoDigits: false,
-        glowColor: rgba(120.0, 170.0, 240.0, 0.28 * alpha),
+        glowColor: rgba(120.0, 170.0, 240.0, 0.30 * alpha),
         skew: 0.06, kern: 0.0
     )
 
-    // 标题周围细碎闪点
-    for i in 0..<12 {
+    // 标题周围细碎闪点：6 个（原 12 个）
+    for i in 0..<6 {
         let uu = scBits(i, 971.0)
         let ang = uu * DASH_PI * 2.0 + t * 0.4
-        let rr = size * (1.5 + 1.5 * scBits(i, 977.0))
+        let rr = size * (1.4 + 1.5 * scBits(i, 977.0))
         let sx = px + dCos(ang) * rr
         let sy = py - size * 0.2 + dSin(ang) * rr * 0.55
         let tw = 0.4 + 0.6 * dSin(t * 2.4 + toDouble(i) * 1.7)
-        canvas.fillCircle(cx: sx, cy: sy, radius: mPx(m, 0.7 + 0.9 * tw), color: rgba(255.0, 232.0, 186.0, 0.34 * alpha * tw))
+        canvas.fillCircle(cx: sx, cy: sy, radius: mPx(m, 0.9 + 1.1 * tw), color: rgba(255.0, 244.0, 208.0, 0.46 * alpha * tw))
     }
 }
 
@@ -1931,7 +2185,7 @@ private func scTextW(_ txt: String, _ size: Double) -> Double {
 
 // 数值文本（走字符串插值，实车运行基准已确认插值可用）
 private func scNumText(_ v: Double, _ digits: Int) -> String {
-    // 0.1.6：移除运行期 while 补零循环，改为无循环整数分支，避免指令数超配额
+    // 0.1.6：移除运行期补零循环，改为无循环整数分支，避免指令数超配额
     if digits <= 0 {
         return "\(roundInt(v))"
     }
@@ -2424,11 +2678,8 @@ private func scDrawRibbon(canvas: DashCanvas, ctx: DashThemeContext, t: Double) 
         if k == 3 {
             ballC = rgba(208.0, 232.0, 255.0)
         }
-        canvas.drawRadialGlow(
-            cx: bx, cy: ballY, radius: rr * 3.4,
-            innerColor: withAlpha(ballC, 0.34 * pulse),
-            outerColor: withAlpha(ballC, 0.0)
-        )
+        canvas.fillCircle(cx: bx, cy: ballY, radius: rr * 3.0, color: withAlpha(ballC, 0.10 * pulse))
+        canvas.fillCircle(cx: bx, cy: ballY, radius: rr * 1.8, color: withAlpha(ballC, 0.16 * pulse))
         canvas.fillCircle(cx: bx, cy: ballY, radius: rr, color: withAlpha(ballC, 0.95))
         canvas.fillCircle(
             cx: bx - rr * 0.30, cy: ballY - rr * 0.34, radius: rr * 0.28,
@@ -2537,11 +2788,8 @@ private func scDrawLaunchBox(canvas: DashCanvas, ctx: DashThemeContext, lt: Doub
                 )
             }
             if i % 5 == 0 {
-                canvas.drawRadialGlow(
-                    cx: px, cy: py, radius: mPx(m, 16.0),
-                    innerColor: rgba(255.0, 232.0, 184.0, al * 0.30),
-                    outerColor: rgba(255.0, 210.0, 150.0, 0.0)
-                )
+                canvas.fillCircle(cx: px, cy: py, radius: mPx(m, 11.0), color: rgba(255.0, 232.0, 184.0, al * 0.10))
+                canvas.fillCircle(cx: px, cy: py, radius: mPx(m, 6.0), color: rgba(255.0, 236.0, 196.0, al * 0.20))
             }
         }
     }
@@ -2634,15 +2882,19 @@ public func drawSnowyChristmasTheme(
     scDrawSky(canvas: canvas, ctx: ctx, cam: cam, t: t, nitro: nitro)
     // 2. 多层雾化远山
     scDrawMountains(canvas: canvas, ctx: ctx, cam: cam, t: t)
+    // 2.5 远处分层雪松林（补足远景纵深）
+    scDrawDistantPines(canvas: canvas, ctx: ctx, cam: cam, t: t)
     // 3. 雪地（微光 / 反光 / 脚印 / 雪堆）
     scDrawGround(canvas: canvas, ctx: ctx, cam: cam, t: t, nitro: nitro)
+    // 3.5 树底雪地镜面倒影
+    scDrawTreeReflection(canvas: canvas, ctx: ctx, cam: cam, t: t)
     // 4. 木屋
     scDrawCabin(canvas: canvas, ctx: ctx, cam: cam, t: t)
-    // 5. 环境：雪人 / 驯鹿
+    // 5. 环境：雪人（站地驯鹿已移除，驯鹿只保留空中雪橇牵引）
     scDrawSnowman(canvas: canvas, ctx: ctx, cam: cam, t: t)
-    scDrawReindeer(canvas: canvas, ctx: ctx, cam: cam, t: t)
     // 6. 树下礼物堆
     scDrawGifts(canvas: canvas, ctx: ctx, cam: cam, t: t)
+    scDrawSnowGifts(canvas: canvas, ctx: ctx, cam: cam, t: t)
     // 7. 圣诞树：粒子主体 → 雾光 → 挂饰 → 树顶星
     scDrawTreeBody(canvas: canvas, ctx: ctx, cam: cam, t: t, nitro: nitro)
     scDrawTreeHaze(canvas: canvas, ctx: ctx, cam: cam, t: t, nitro: nitro)
