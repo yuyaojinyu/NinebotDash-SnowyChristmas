@@ -51,13 +51,15 @@ private struct ScCam {
     var camY: Double
     var horizon: Double
     var cx: Double
+    // 相机世界横向机位（绕圣诞树环绕运镜用，正数表示机位右移）
+    var camX: Double
 }
 
 // 世界坐标 -> 屏幕坐标（相机位于原点上方 camY，看向 +Z）
 private func scProj(_ cam: ScCam, _ X: Double, _ Y: Double, _ Z: Double) -> DashPoint {
     let z = dMax(Z, 0.6)
     return DashPoint(
-        x: cam.cx + X / z * cam.focal,
+        x: cam.cx + (X - cam.camX) / z * cam.focal,
         y: cam.horizon - (Y - cam.camY) / z * cam.focal
     )
 }
@@ -75,6 +77,8 @@ private class ScBus {
     var shotCamY: Double = -1.0
     var shotHorizon: Double = -1.0
     var shotCx: Double = 0.0
+    // 环绕运镜：相机世界横向机位（按 dt 平滑，保证过渡圆滑）
+    var shotCamX: Double = 0.0
 
     init() {}
 }
@@ -1383,7 +1387,8 @@ private func scDrawDistantPines(canvas: DashCanvas, ctx: DashThemeContext, cam: 
         let h3 = scBits(i, 1311.0)
         let Z = 46.0 + 24.0 * lf + 22.0 * h1
         let sFrac = 0.03 + 0.94 * ((toDouble(i) + 0.5 + (h2 - 0.5) * 0.6) / 14.0)
-        let X = (sFrac * W - cam.cx) * Z / cam.focal
+        // 世界坐标固定：屏幕基准位置反推，随环绕机位产生远景视差
+        let X = (sFrac * W - W * 0.5) * Z / cam.focal
         let baseP = scProj(cam, X, 0.0, Z)
         let ppu = cam.focal / Z
         let ht = ppu * (4.4 + 2.2 * h3)
@@ -2858,23 +2863,35 @@ public func drawSnowyChristmasTheme(
         gSc.shotCamY = shotCamY
         gSc.shotHorizon = H * shotHorizonK
         gSc.shotCx = 0.0
+        gSc.shotCamX = 0.0
     }
     let camEase = dClamp(dt * 2.4, 0.0, 1.0)
     gSc.shotFocal = gSc.shotFocal + (H * shotFocalK - gSc.shotFocal) * camEase
     gSc.shotCamY = gSc.shotCamY + (shotCamY - gSc.shotCamY) * camEase
     gSc.shotHorizon = gSc.shotHorizon + (H * shotHorizonK - gSc.shotHorizon) * camEase
-    // 运镜呼吸：持续轻微横向漂移，氮气时收敛
-    let driftX = dSin(t * 0.23) * mPx(m, 7.0) * (1.0 - 0.55 * nitro)
+    // 环绕运镜：以圣诞树为中心，机位在树前做极小圆弧摆动（左微移→回中→右微移），
+    // 周期约 22 秒；氮气抬头看雪橇时几乎收敛，不影响既有氮气逻辑。
+    let orbitT = t * 0.285
+    let orbitK = 1.0 - 0.88 * nitro
+    let camXTarget = 0.65 * dSin(orbitT) * orbitK
+    gSc.shotCamX = gSc.shotCamX + (camXTarget - gSc.shotCamX) * dClamp(dt * 1.2, 0.0, 1.0)
+    let camX = gSc.shotCamX
+    // 运镜呼吸：极轻微横向漂移，氮气时收敛
+    let driftX = dSin(t * 0.23) * mPx(m, 3.0) * (1.0 - 0.55 * nitro)
     gSc.shotCx = gSc.shotCx + (driftX - gSc.shotCx) * dClamp(dt * 1.5, 0.0, 1.0)
     // 氮气：摄像机明显抬头（地平线下压、机位上抬），抬头到位才看到天上雪橇
-    let camY = gSc.shotCamY + 4.85 * nitro + 0.045 * dSin(t * 0.7)
+    let camY = gSc.shotCamY + 4.85 * nitro + 0.045 * dSin(t * 0.7) + 0.06 * dCos(orbitT) * orbitK
     let focal = gSc.shotFocal * (1.0 + 0.22 * nitro)
     let horizon = gSc.shotHorizon + H * 0.44 * nitro
+    // 视线锁定树心：机位横移量在屏幕上大部分反向补偿，圣诞树随环绕轨迹轻微左右浮动，
+    // 远山与近景雪地则因机位变化产生反向流动，形成绕树环绕的观感。
+    let orbitCx = 0.62 * camX / SC_TREE_Z * focal
     let cam = ScCam(
         focal: focal,
         camY: camY,
         horizon: horizon,
-        cx: W * 0.5 + gSc.shotCx
+        cx: W * 0.5 + gSc.shotCx + orbitCx,
+        camX: camX
     )
 
     canvas.save()

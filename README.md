@@ -2,6 +2,17 @@
 AIGC:
     Label: "1"
     ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: 491d584abbfc91e3a297396456fcb55e_ef1100b1f85b11f1b0e9525400dc9a98
+    ReservedCode1: UVjAMqQ2E0Y/Rsvs3x/ZvDdyQ2Meozf3MHc7XZmdqKVUHYNUlcmigGdmnhSjYf69Z5J58IiavZisdjSR3DJPCkYtsENspeCU3PnK8xpWwTsc8d/iEo8VgzktOUFJ3ndSeTwIl/nNldARarGi/UlE63m41on5MLcXKelts1X0DgLiWRt6iFQ6UGhHg1I=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: 491d584abbfc91e3a297396456fcb55e_ef1100b1f85b11f1b0e9525400dc9a98
+    ReservedCode2: UVjAMqQ2E0Y/Rsvs3x/ZvDdyQ2Meozf3MHc7XZmdqKVUHYNUlcmigGdmnhSjYf69Z5J58IiavZisdjSR3DJPCkYtsENspeCU3PnK8xpWwTsc8d/iEo8VgzktOUFJ3ndSeTwIl/nNldARarGi/UlE63m41on5MLcXKelts1X0DgLiWRt6iFQ6UGhHg1I=
+---
+
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
     ProduceID: 491d584abbfc91e3a297396456fcb55e_ad0afc0ef7e811f1aa13525400ffa3eb
     ReservedCode1: kEgtrKTxvPylaMamIknR4Rez4hx9T/7AlxnsHcw31XIuSs9XDgKrK4sbKceFzLNE6WFMZCMIUzbBIvJztjfirE8XxuJZ7sHwyS19gey4P9y+5CWx/ETHxQd5W/vd68ZA7vIng60ES4RfxR9PIv56A2qukwqrOqKxRVPo+v5vmmjM9FQSkE9lRYPd8iI=
     ContentPropagator: 001191440300708461136T1XGW3
@@ -15,7 +26,7 @@ NinebotDash 热加载主题（纯代码 3D，零贴图资源）。
 
 - 主题 ID：`snowy_christmas`
 - 展示名：雪夜圣诞
-- 版本：`0.1.8`（真 3D 感增强：镜面雪地倒影、远处雪松林、圣诞老人下落/飞升动画、驼鹿造型升级、全帧性能优化）
+- 版本：`0.1.9`（普通视角以圣诞树为轴心的极小半径环绕运镜：机位沿圆弧左右微移、视线锁定树心、过渡圆滑，氮气抬头时自动收敛）
 - 入口：`SnowyChristmasTheme.swift` → `drawSnowyChristmasTheme`
 - 氮气入口：`drawSnowyChristmasNitro`
 
@@ -84,6 +95,14 @@ NinebotDash 热加载主题（纯代码 3D，零贴图资源）。
 - 3 档（含 D 档）：俯视收远（`camY 3.05` / `focalK 1.34` / `horizonK 0.54`）
 - 切档按 `dt` 指数平滑，并叠加轻微横向漂移作为运镜呼吸感。
 
+### 0.1.9 环绕运镜（以圣诞树为轴心）
+
+- `ScCam` 新增 `camX` 世界横向机位；`scProj` 的屏幕横坐标改为 `cx + (X - camX) / z * focal`，所有几何共享同一机位，视差统一由投影自然产生。
+- 普通视角轨道：`camX = 0.65 * sin(t * 0.285)`（周期约 22 秒，世界单位 ≈ 树基半径 3.95 的 16%），叠加 `camY` 上 `0.06 * cos` 纵向分量，构成极小半径的圆/椭圆绕树摆动。
+- 视线大部分锁定树心：`orbitCx = 0.62 * camX / SC_TREE_Z * focal` 反向补偿回屏幕，树在屏幕上仅做约 ±11px 的轻微左右浮动，远山与近景雪地因机位变化反向轻扫，形成环绕感而非整屏平移。
+- 机位不直接跳变：`gSc.shotCamX` 以 `dClamp(dt * 1.2)` 指数追随目标值，10 帧下过渡依旧圆滑；氮气抬头时 `orbitK = 1 - 0.88 * nitro` 自动收敛，不干扰抬头看圣诞老人的既有逻辑。
+- 远景雪松林反推世界坐标改用屏幕基准 `W * 0.5`，避免该层被机位锁死而失去视差。
+
 ## 启动动画
 
 启动时按累计时间 `gSc.launchT` 播放约 1.7 秒开盒序列：礼物盒合盖出现 → 盖子抬起翻转掉落 → 盒口爆出金色光粒与柔光 → 淡出进入正常场景。
@@ -121,7 +140,7 @@ README.md                   说明文档
 https://github.com/yuyaojinyu/NinebotDash-SnowyChristmas
 ```
 
-或直接导入 `snowy_christmas_0.1.8.dash.zip` 离线包。
+或直接导入 `snowy_christmas_0.1.9.dash.zip` 离线包。
 
 ## 适配说明
 
@@ -133,4 +152,5 @@ https://github.com/yuyaojinyu/NinebotDash-SnowyChristmas
 ## 许可
 
 GPL-3.0-only
+*（内容由AI生成，仅供参考）*
 *（内容由AI生成，仅供参考）*
