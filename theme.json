@@ -7,7 +7,7 @@
   "description": "测试版主题：纯代码绘制的雪夜圣诞场景，不使用任何贴图。11 层 × 20 面真 3D 实体锥形圣诞树，层底外挑松针、双螺旋金色缎带、釉面彩球与松果，配雪地倒影、远山星空、远处雪松林与落雪；氮气抬头可以看到圣诞老人雪橇，另有速度环、功率条、档位礼物盒与底部状态栏。目前仍在调试阶段，显示细节与动效可能随版本调整。",
   "author": "yuyaojinyu",
   "authorUrl": "https://github.com/yuyaojinyu",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "minAppVersion": "1.6.8",
   "license": "GPL-3.0-only",
   "appearance": "dark",
