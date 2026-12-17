@@ -20,6 +20,7 @@
   "entryFile": "SnowyChristmasTheme.swift",
   "entry": "drawSnowyChristmasTheme",
   "nitroEntry": "drawSnowyChristmasNitro",
+  "preview": "preview.jpg",
   "assets": [],
   "tags": [
     "minimal",
